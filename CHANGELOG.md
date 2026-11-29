@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-30
+
 ### Added
 - Visual Studio solution with Core, App and Tests projects.
 - Shared `Directory.Build.props` (C++20, `/W4`, central output paths).
