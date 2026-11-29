@@ -52,3 +52,4 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - `JsonCourseRepository::save` no longer sorts `Courses.json` by number: a new course goes to the end and an existing course keeps its position. `listCourseIds` and `CourseService::listCourses` return the stored order, and the CLI no longer sorts the exercises.
 - Menu option numbers changed: the courses screen has `Move` = 6 and `Exit` = 7, and the course screen has `Move` = 6, `Back to courses` = 7 and `Exit` = 8.
 - The questions that choose a course or an exercise now read `Enter course number (/c to cancel): ` and `Enter exercise number (/c to cancel): `.
+- Builds use several processors: `Directory.Build.props` turns on `MultiProcessorCompilation` (`/MP`) for every project and configuration. On the author's machine a full Debug x64 rebuild of the solution went from about 76 seconds to about 24 seconds.
