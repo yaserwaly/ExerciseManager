@@ -11,6 +11,8 @@
       <ExternalIncludeDirectories>$(MSBuildThisFileDirectory)third_party;%(ExternalIncludeDirectories)</ExternalIncludeDirectories>
       <TreatAngleIncludeAsExternal>true</TreatAngleIncludeAsExternal>
       <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+      <!-- /MP: compile the .cpp files of a project in parallel (faster builds). -->
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
   </ItemDefinitionGroup>
 </Project>
