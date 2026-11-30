@@ -1,28 +1,14 @@
-\## What
-
+## What
 (what changed?)
 
-
-
-\## Why
-
+## Why
 (why?)
 
-
-
-\## How was it tested
-
+## How was it tested
 (how was it tested?)
 
-
-
-\## Checklist
-
-\- \[ ] Builds successfully
-
-\- \[ ] Tests pass
-
-\- \[ ] Docs updated
-
-\- \[ ] No personal data (workspace / courses / shared) included
-
+## Checklist
+- [ ] Builds successfully
+- [ ] Tests pass
+- [ ] Docs updated
+- [ ] No personal data (workspace / courses / shared) included
