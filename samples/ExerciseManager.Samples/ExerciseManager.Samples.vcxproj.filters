@@ -18,12 +18,18 @@
     <ClCompile Include="src\SampleWorkspace.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\ScriptedConsole.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\exercise_manager\samples\SampleResult.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\exercise_manager\samples\SampleWorkspace.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\exercise_manager\samples\ScriptedConsole.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

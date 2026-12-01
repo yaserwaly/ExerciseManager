@@ -1,5 +1,7 @@
 #include "exercise_manager/samples/SampleResult.h"
 #include "exercise_manager/samples/SampleWorkspace.h"
+#include "exercise_manager/samples/ScriptedConsole.h"
+#include "exercise_manager/cli/ConsoleUtils.h"
 
 #include "exercise_manager/Errors.h"
 #include "exercise_manager/Workspace.h"
@@ -9,6 +11,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 
@@ -19,6 +22,7 @@ using exercise_manager::WorkspaceError;
 using exercise_manager::samples::SampleResult;
 using exercise_manager::samples::SampleStatus;
 using exercise_manager::samples::SampleWorkspace;
+using exercise_manager::samples::ScriptedConsole;
 
 // ---------- SampleResult ----------
 
@@ -213,4 +217,121 @@ TEST_F(SampleWorkspaceTests, RejectsNamesThatCouldBreakThePath)
 TEST_F(SampleWorkspaceTests, AcceptsLettersDigitsDashAndUnderscore)
 {
     EXPECT_NO_THROW(SampleWorkspace{"build-2_a"});
+}
+
+
+// ---------- ScriptedConsole ----------
+
+TEST(ScriptedConsoleTests, ReadLineReturnsTheLinesInOrder)
+{
+    std::ostringstream output;
+    ScriptedConsole console({"first", "second"}, output);
+
+    std::string line;
+    ASSERT_TRUE(console.readLine(line));
+    EXPECT_EQ(line, "first");
+    ASSERT_TRUE(console.readLine(line));
+    EXPECT_EQ(line, "second");
+}
+
+TEST(ScriptedConsoleTests, ReadLineReturnsFalseWhenTheLinesAreFinished)
+{
+    std::ostringstream output;
+    ScriptedConsole console({"only"}, output);
+
+    std::string line;
+    ASSERT_TRUE(console.readLine(line));
+    EXPECT_FALSE(console.readLine(line));
+    EXPECT_FALSE(console.readLine(line));
+}
+
+TEST(ScriptedConsoleTests, ReadLineEchoesTheLineAfterThePrompt)
+{
+    std::ostringstream output;
+    ScriptedConsole console({"bob"}, output);
+
+    console.write("Name: ");
+    std::string line;
+    console.readLine(line);
+
+    EXPECT_EQ(output.str(), "Name: bob\n");
+}
+
+TEST(ScriptedConsoleTests, AnEmptyLineIsEchoedAsAnEmptyLine)
+{
+    std::ostringstream output;
+    ScriptedConsole console({""}, output);
+
+    console.write("Press Enter to continue...");
+    std::string line;
+    ASSERT_TRUE(console.readLine(line));
+
+    EXPECT_TRUE(line.empty());
+    EXPECT_EQ(output.str(), "Press Enter to continue...\n");
+}
+
+TEST(ScriptedConsoleTests, WriteAndWriteLineGoToTheOutput)
+{
+    std::ostringstream output;
+    ScriptedConsole console({}, output);
+
+    console.write("a");
+    console.writeLine("b");
+    console.writeLine("");
+
+    EXPECT_EQ(output.str(), "ab\n\n");
+}
+
+TEST(ScriptedConsoleTests, ClearScreenWritesNothing)
+{
+    std::ostringstream output;
+    ScriptedConsole console({}, output);
+
+    console.writeLine("before");
+    console.clearScreen();
+
+    EXPECT_EQ(output.str(), "before\n");
+}
+
+TEST(ScriptedConsoleTests, TheEndOfTheInputWritesNothing)
+{
+    std::ostringstream output;
+    ScriptedConsole console({}, output);
+
+    std::string line;
+    EXPECT_FALSE(console.readLine(line));
+
+    EXPECT_TRUE(output.str().empty());
+}
+
+TEST(ScriptedConsoleTests, AllInputUsedTellsIfLinesAreLeft)
+{
+    std::ostringstream output;
+    ScriptedConsole console({"a", "b"}, output);
+
+    EXPECT_FALSE(console.allInputUsed());
+    EXPECT_EQ(console.remainingLines(), 2u);
+
+    std::string line;
+    console.readLine(line);
+    EXPECT_FALSE(console.allInputUsed());
+    EXPECT_EQ(console.remainingLines(), 1u);
+
+    console.readLine(line);
+    EXPECT_TRUE(console.allInputUsed());
+    EXPECT_EQ(console.remainingLines(), 0u);
+}
+
+TEST(ScriptedConsoleTests, WorksWithTheConsoleHelpersOfTheCli)
+{
+    std::ostringstream output;
+    ScriptedConsole console({"9", "3"}, output);
+
+    const auto number = exercise_manager::cli::ConsoleUtils::readNumber(console, "Choose: ", 1, 5);
+
+    EXPECT_EQ(number, 3);
+    EXPECT_EQ(output.str(), "Choose: 9\n"
+                            "Invalid input. Please enter a number between 1 and 5.\n"
+                            "Choose: 3\n");
+    EXPECT_TRUE(console.allInputUsed());
 }

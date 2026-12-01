@@ -156,6 +156,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="src\SampleWorkspace.cpp" />
+    <ClCompile Include="src\ScriptedConsole.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\ExerciseManager.Cli\ExerciseManager.Cli.vcxproj">
@@ -168,6 +169,7 @@
   <ItemGroup>
     <ClInclude Include="include\exercise_manager\samples\SampleResult.h" />
     <ClInclude Include="include\exercise_manager\samples\SampleWorkspace.h" />
+    <ClInclude Include="include\exercise_manager\samples\ScriptedConsole.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
