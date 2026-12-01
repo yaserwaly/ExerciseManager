@@ -3,6 +3,7 @@
 #include "exercise_manager/samples/ScriptedConsole.h"
 #include "exercise_manager/cli/ConsoleUtils.h"
 #include "exercise_manager/samples/SampleRegistry.h"
+#include "exercise_manager/samples/SampleChecks.h"
 
 #include "exercise_manager/Errors.h"
 #include "exercise_manager/Workspace.h"
@@ -26,6 +27,7 @@ using exercise_manager::samples::SampleWorkspace;
 using exercise_manager::samples::ScriptedConsole;
 using exercise_manager::samples::NamedSampleResult;
 using exercise_manager::samples::SampleRegistry;
+using exercise_manager::samples::SampleChecks;
 
 // ---------- SampleResult ----------
 
@@ -525,4 +527,117 @@ TEST(SampleRegistryTests, RunAllRunsEverySampleInOrderEvenAfterAFailure)
     EXPECT_EQ(results[1].result.status, SampleStatus::Failed);
     EXPECT_EQ(results[2].name, "three");
     EXPECT_EQ(results[2].result.status, SampleStatus::Skipped);
+}
+
+// ---------- SampleChecks ----------
+
+TEST(SampleChecksTests, NewChecksHaveNoFailures)
+{
+    std::ostringstream output;
+    const SampleChecks checks(output);
+
+    EXPECT_EQ(checks.total(), 0u);
+    EXPECT_EQ(checks.failed(), 0u);
+    EXPECT_TRUE(checks.allPassed());
+    EXPECT_EQ(checks.result().status, SampleStatus::Passed);
+    EXPECT_TRUE(output.str().empty());
+}
+
+TEST(SampleChecksTests, APassingCheckIsPrintedAsOk)
+{
+    std::ostringstream output;
+    SampleChecks checks(output);
+
+    checks.check(true, "a thing is true");
+
+    EXPECT_EQ(output.str(), "  [ok]   a thing is true\n");
+    EXPECT_EQ(checks.total(), 1u);
+    EXPECT_EQ(checks.failed(), 0u);
+    EXPECT_TRUE(checks.allPassed());
+}
+
+TEST(SampleChecksTests, AFailingCheckIsPrintedAsFailAndCounted)
+{
+    std::ostringstream output;
+    SampleChecks checks(output);
+
+    checks.check(false, "a thing is true");
+
+    EXPECT_EQ(output.str(), "  [FAIL] a thing is true\n");
+    EXPECT_EQ(checks.total(), 1u);
+    EXPECT_EQ(checks.failed(), 1u);
+    EXPECT_FALSE(checks.allPassed());
+}
+
+TEST(SampleChecksTests, AFailedCheckDoesNotStopTheNextChecks)
+{
+    std::ostringstream output;
+    SampleChecks checks(output);
+
+    checks.check(true, "a");
+    checks.check(false, "b");
+    checks.check(true, "c");
+
+    EXPECT_EQ(checks.total(), 3u);
+    EXPECT_EQ(checks.failed(), 1u);
+    EXPECT_EQ(output.str(), "  [ok]   a\n  [FAIL] b\n  [ok]   c\n");
+}
+
+TEST(SampleChecksTests, TheResultIsFailedWithTheCountAndTheFirstFailure)
+{
+    std::ostringstream output;
+    SampleChecks checks(output);
+
+    checks.check(true, "a");
+    checks.check(false, "b");
+    checks.check(false, "c");
+
+    const SampleResult result = checks.result();
+    EXPECT_EQ(result.status, SampleStatus::Failed);
+    EXPECT_EQ(result.message, "2 of 3 checks failed. First: b");
+}
+
+TEST(SampleChecksTests, AllPassingChecksGiveAPassedResult)
+{
+    std::ostringstream output;
+    SampleChecks checks(output);
+
+    checks.check(true, "a");
+    checks.check(true, "b");
+
+    EXPECT_EQ(checks.result().status, SampleStatus::Passed);
+    EXPECT_TRUE(checks.result().message.empty());
+}
+
+TEST(SampleChecksTests, CheckThrowsPassesWhenTheErrorIsThrown)
+{
+    std::ostringstream output;
+    SampleChecks checks(output);
+
+    checks.checkThrows<std::runtime_error>("it throws", [] { throw std::runtime_error("x"); });
+
+    EXPECT_TRUE(checks.allPassed());
+    EXPECT_EQ(output.str(), "  [ok]   it throws\n");
+}
+
+TEST(SampleChecksTests, CheckThrowsFailsWhenNothingIsThrown)
+{
+    std::ostringstream output;
+    SampleChecks checks(output);
+
+    checks.checkThrows<std::runtime_error>("it throws", [] {});
+
+    EXPECT_FALSE(checks.allPassed());
+    EXPECT_EQ(output.str(), "  [FAIL] it throws\n");
+}
+
+TEST(SampleChecksTests, CheckThrowsLetsAnotherTypeOfErrorThrough)
+{
+    std::ostringstream output;
+    SampleChecks checks(output);
+
+    EXPECT_THROW(checks.checkThrows<std::runtime_error>("it throws",
+                                                        [] { throw std::logic_error("other"); }),
+                 std::logic_error);
+    EXPECT_EQ(checks.total(), 0u);
 }

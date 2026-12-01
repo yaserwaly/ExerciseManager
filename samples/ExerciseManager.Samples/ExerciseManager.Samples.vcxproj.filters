@@ -24,6 +24,9 @@
     <ClCompile Include="src\SampleRegistry.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\SampleChecks.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\exercise_manager\samples\SampleResult.h">
@@ -36,6 +39,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\exercise_manager\samples\SampleRegistry.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\exercise_manager\samples\SampleChecks.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
