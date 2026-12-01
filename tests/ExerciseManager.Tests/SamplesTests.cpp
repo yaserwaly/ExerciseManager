@@ -2,6 +2,7 @@
 #include "exercise_manager/samples/SampleWorkspace.h"
 #include "exercise_manager/samples/ScriptedConsole.h"
 #include "exercise_manager/cli/ConsoleUtils.h"
+#include "exercise_manager/samples/SampleRegistry.h"
 
 #include "exercise_manager/Errors.h"
 #include "exercise_manager/Workspace.h"
@@ -23,6 +24,8 @@ using exercise_manager::samples::SampleResult;
 using exercise_manager::samples::SampleStatus;
 using exercise_manager::samples::SampleWorkspace;
 using exercise_manager::samples::ScriptedConsole;
+using exercise_manager::samples::NamedSampleResult;
+using exercise_manager::samples::SampleRegistry;
 
 // ---------- SampleResult ----------
 
@@ -219,7 +222,6 @@ TEST_F(SampleWorkspaceTests, AcceptsLettersDigitsDashAndUnderscore)
     EXPECT_NO_THROW(SampleWorkspace{"build-2_a"});
 }
 
-
 // ---------- ScriptedConsole ----------
 
 TEST(ScriptedConsoleTests, ReadLineReturnsTheLinesInOrder)
@@ -334,4 +336,193 @@ TEST(ScriptedConsoleTests, WorksWithTheConsoleHelpersOfTheCli)
                             "Invalid input. Please enter a number between 1 and 5.\n"
                             "Choose: 3\n");
     EXPECT_TRUE(console.allInputUsed());
+}
+
+// ---------- SampleRegistry ----------
+
+namespace
+{
+
+bool contains(const std::string& text, const std::string& part)
+{
+    return text.find(part) != std::string::npos;
+}
+
+} // namespace
+
+TEST(SampleRegistryTests, AnEmptyRegistryHasNoSamples)
+{
+    const SampleRegistry registry;
+
+    EXPECT_TRUE(registry.entries().empty());
+    EXPECT_FALSE(registry.contains("courses"));
+}
+
+TEST(SampleRegistryTests, AddedSamplesAreFoundAndKeepTheirOrder)
+{
+    SampleRegistry registry;
+    registry.add("b-second", "second", [](std::ostream&) { return SampleResult::passed(); });
+    registry.add("a_first", "first", [](std::ostream&) { return SampleResult::passed(); });
+
+    ASSERT_EQ(registry.entries().size(), 2u);
+    EXPECT_EQ(registry.entries()[0].name, "b-second");
+    EXPECT_EQ(registry.entries()[0].description, "second");
+    EXPECT_EQ(registry.entries()[1].name, "a_first");
+    EXPECT_TRUE(registry.contains("b-second"));
+    EXPECT_TRUE(registry.contains("a_first"));
+    EXPECT_FALSE(registry.contains("missing"));
+}
+
+TEST(SampleRegistryTests, AddRejectsADuplicateName)
+{
+    SampleRegistry registry;
+    registry.add("same", "one", [](std::ostream&) { return SampleResult::passed(); });
+
+    EXPECT_THROW(registry.add("same", "two", [](std::ostream&) { return SampleResult::passed(); }),
+                 std::invalid_argument);
+    EXPECT_EQ(registry.entries().size(), 1u);
+}
+
+TEST(SampleRegistryTests, AddRejectsNamesThatAreNotValid)
+{
+    SampleRegistry registry;
+    const std::string tooLong(33, 'a');
+    const std::string names[] = {"", "a b", "a/b", "..", "a:b", tooLong};
+
+    for (const std::string& name : names)
+    {
+        EXPECT_THROW(registry.add(name, "x", [](std::ostream&) { return SampleResult::passed(); }),
+                     std::invalid_argument)
+            << "name: " << name;
+    }
+    EXPECT_TRUE(registry.entries().empty());
+}
+
+TEST(SampleRegistryTests, AddRejectsAnEmptyFunction)
+{
+    SampleRegistry registry;
+
+    EXPECT_THROW(registry.add("empty", "x", exercise_manager::samples::SampleFunction{}),
+                 std::invalid_argument);
+    EXPECT_TRUE(registry.entries().empty());
+}
+
+TEST(SampleRegistryTests, RunCallsTheSampleAndReturnsItsResult)
+{
+    SampleRegistry registry;
+    bool called = false;
+    registry.add("one", "d",
+                 [&called](std::ostream& out)
+                 {
+                     called = true;
+                     out << "inside the sample\n";
+                     return SampleResult::passed();
+                 });
+    std::ostringstream output;
+
+    const SampleResult result = registry.run("one", output);
+
+    EXPECT_TRUE(called);
+    EXPECT_EQ(result.status, SampleStatus::Passed);
+    EXPECT_TRUE(contains(output.str(), "inside the sample\n"));
+}
+
+TEST(SampleRegistryTests, RunPrintsAHeaderAndAPassedLine)
+{
+    SampleRegistry registry;
+    registry.add("one", "Shows one thing.", [](std::ostream&) { return SampleResult::passed(); });
+    std::ostringstream output;
+
+    registry.run("one", output);
+
+    EXPECT_EQ(output.str(), "=== Sample: one ===\n"
+                            "Shows one thing.\n\n"
+                            "=== one: PASSED ===\n\n");
+}
+
+TEST(SampleRegistryTests, RunPrintsTheMessageOfAFailedSample)
+{
+    SampleRegistry registry;
+    registry.add("one", "",
+                 [](std::ostream&) { return SampleResult::failed("a check was false"); });
+    std::ostringstream output;
+
+    const SampleResult result = registry.run("one", output);
+
+    EXPECT_EQ(result.status, SampleStatus::Failed);
+    EXPECT_TRUE(contains(output.str(), "=== one: FAILED: a check was false ===\n"));
+}
+
+TEST(SampleRegistryTests, RunPrintsTheMessageOfASkippedSample)
+{
+    SampleRegistry registry;
+    registry.add("one", "", [](std::ostream&) { return SampleResult::skipped("no compiler"); });
+    std::ostringstream output;
+
+    const SampleResult result = registry.run("one", output);
+
+    EXPECT_EQ(result.status, SampleStatus::Skipped);
+    EXPECT_TRUE(contains(output.str(), "=== one: SKIPPED: no compiler ===\n"));
+}
+
+TEST(SampleRegistryTests, RunTurnsAnExceptionIntoAFailedResult)
+{
+    SampleRegistry registry;
+    registry.add("boom", "",
+                 [](std::ostream&) -> SampleResult { throw std::runtime_error("boom"); });
+    std::ostringstream output;
+
+    const SampleResult result = registry.run("boom", output);
+
+    EXPECT_EQ(result.status, SampleStatus::Failed);
+    EXPECT_TRUE(contains(result.message, "boom"));
+    EXPECT_TRUE(contains(output.str(), "=== boom: FAILED: "));
+}
+
+TEST(SampleRegistryTests, RunTurnsAnUnknownExceptionIntoAFailedResult)
+{
+    SampleRegistry registry;
+    registry.add("odd", "", [](std::ostream&) -> SampleResult { throw 42; });
+    std::ostringstream output;
+
+    EXPECT_EQ(registry.run("odd", output).status, SampleStatus::Failed);
+}
+
+TEST(SampleRegistryTests, RunOfAnUnknownNameFailsWithoutRunningAnything)
+{
+    SampleRegistry registry;
+    bool called = false;
+    registry.add("one", "",
+                 [&called](std::ostream&)
+                 {
+                     called = true;
+                     return SampleResult::passed();
+                 });
+    std::ostringstream output;
+
+    const SampleResult result = registry.run("missing", output);
+
+    EXPECT_EQ(result.status, SampleStatus::Failed);
+    EXPECT_TRUE(contains(result.message, "missing"));
+    EXPECT_FALSE(called);
+    EXPECT_TRUE(output.str().empty());
+}
+
+TEST(SampleRegistryTests, RunAllRunsEverySampleInOrderEvenAfterAFailure)
+{
+    SampleRegistry registry;
+    registry.add("one", "", [](std::ostream&) { return SampleResult::passed(); });
+    registry.add("two", "", [](std::ostream&) { return SampleResult::failed("bad"); });
+    registry.add("three", "", [](std::ostream&) { return SampleResult::skipped("later"); });
+    std::ostringstream output;
+
+    const std::vector<NamedSampleResult> results = registry.runAll(output);
+
+    ASSERT_EQ(results.size(), 3u);
+    EXPECT_EQ(results[0].name, "one");
+    EXPECT_EQ(results[0].result.status, SampleStatus::Passed);
+    EXPECT_EQ(results[1].name, "two");
+    EXPECT_EQ(results[1].result.status, SampleStatus::Failed);
+    EXPECT_EQ(results[2].name, "three");
+    EXPECT_EQ(results[2].result.status, SampleStatus::Skipped);
 }
