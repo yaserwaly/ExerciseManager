@@ -155,7 +155,7 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="ExerciseManager.Samples.cpp" />
+    <ClCompile Include="src\SampleWorkspace.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\ExerciseManager.Cli\ExerciseManager.Cli.vcxproj">
@@ -167,6 +167,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\exercise_manager\samples\SampleResult.h" />
+    <ClInclude Include="include\exercise_manager\samples\SampleWorkspace.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

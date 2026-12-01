@@ -1,11 +1,26 @@
 #include "exercise_manager/samples/SampleResult.h"
+#include "exercise_manager/samples/SampleWorkspace.h"
+
+#include "exercise_manager/Errors.h"
+#include "exercise_manager/Workspace.h"
 
 #include <gtest/gtest.h>
 
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <stdexcept>
 #include <string>
 
+namespace fs = std::filesystem;
+
+using exercise_manager::Workspace;
+using exercise_manager::WorkspaceError;
 using exercise_manager::samples::SampleResult;
 using exercise_manager::samples::SampleStatus;
+using exercise_manager::samples::SampleWorkspace;
+
+// ---------- SampleResult ----------
 
 TEST(SamplesTests, SampleResultFailsByDefault)
 {
@@ -41,4 +56,161 @@ TEST(SamplesTests, SkippedResultKeepsItsMessageAndIsNotAFailure)
     EXPECT_EQ(result.status, SampleStatus::Skipped);
     EXPECT_EQ(result.message, "Visual Studio was not found");
     EXPECT_TRUE(result.isSuccess());
+}
+
+// ---------- SampleWorkspace ----------
+
+namespace
+{
+
+// Makes sure the environment variables of these tests never leak into other tests.
+class SampleWorkspaceTests : public ::testing::Test
+{
+  protected:
+    void SetUp() override
+    {
+        _putenv_s(SampleWorkspace::kKeepEnvironmentVariable, "");
+    }
+
+    void TearDown() override
+    {
+        _putenv_s(SampleWorkspace::kKeepEnvironmentVariable, "");
+        _putenv_s(Workspace::kEnvironmentVariable, "");
+    }
+};
+
+} // namespace
+
+TEST_F(SampleWorkspaceTests, RootIsInsideTheTempFolderAndNamedAfterTheSample)
+{
+    const SampleWorkspace sample("courses");
+
+    const fs::path temp = Workspace(fs::temp_directory_path()).root();
+    EXPECT_EQ(sample.root().parent_path(), temp);
+    EXPECT_EQ(sample.root().filename().string().rfind("em_samples_courses_", 0), 0u);
+}
+
+TEST_F(SampleWorkspaceTests, CreatesTheWorkspaceFolders)
+{
+    const SampleWorkspace sample("folders");
+
+    EXPECT_TRUE(fs::is_directory(sample.workspace().coursesDir()));
+    EXPECT_TRUE(fs::is_directory(sample.workspace().sharedDir()));
+    EXPECT_TRUE(fs::is_directory(sample.workspace().buildDir()));
+}
+
+TEST_F(SampleWorkspaceTests, RemovesItsFolderWhenDestroyed)
+{
+    fs::path root;
+    {
+        const SampleWorkspace sample("remove");
+        root = sample.root();
+        ASSERT_TRUE(fs::is_directory(root));
+    }
+
+    EXPECT_FALSE(fs::exists(root));
+}
+
+TEST_F(SampleWorkspaceTests, RemovesFilesCreatedInsideItsFolder)
+{
+    fs::path root;
+    {
+        const SampleWorkspace sample("files");
+        root = sample.root();
+        std::ofstream(sample.workspace().sharedDir() / "helper.cpp") << "// helper";
+    }
+
+    EXPECT_FALSE(fs::exists(root));
+}
+
+TEST_F(SampleWorkspaceTests, RemovesItsFolderEvenWhenTheSampleThrows)
+{
+    fs::path root;
+    try
+    {
+        const SampleWorkspace sample("throws");
+        root = sample.root();
+        throw std::runtime_error("the sample failed");
+    }
+    catch (const std::runtime_error&)
+    {
+    }
+
+    EXPECT_FALSE(root.empty());
+    EXPECT_FALSE(fs::exists(root));
+}
+
+TEST_F(SampleWorkspaceTests, TwoWorkspacesWithTheSameNameDoNotShareAFolder)
+{
+    const SampleWorkspace first("same");
+    const SampleWorkspace second("same");
+
+    EXPECT_NE(first.root(), second.root());
+    EXPECT_TRUE(fs::is_directory(first.root()));
+    EXPECT_TRUE(fs::is_directory(second.root()));
+}
+
+TEST_F(SampleWorkspaceTests, KeepsItsFolderWhenTheKeepVariableIsOne)
+{
+    ASSERT_EQ(_putenv_s(SampleWorkspace::kKeepEnvironmentVariable, "1"), 0);
+
+    fs::path root;
+    testing::internal::CaptureStdout();
+    {
+        const SampleWorkspace sample("keep");
+        root = sample.root();
+        EXPECT_TRUE(sample.keepsFiles());
+    }
+    const std::string output = testing::internal::GetCapturedStdout();
+
+    EXPECT_TRUE(fs::is_directory(root));
+    EXPECT_NE(output.find(root.string()), std::string::npos);
+
+    std::error_code ignored;
+    fs::remove_all(root, ignored);
+}
+
+TEST_F(SampleWorkspaceTests, DoesNotKeepItsFolderWhenTheKeepVariableIsNotOne)
+{
+    ASSERT_EQ(_putenv_s(SampleWorkspace::kKeepEnvironmentVariable, "0"), 0);
+
+    fs::path root;
+    {
+        const SampleWorkspace sample("nokeep");
+        root = sample.root();
+        EXPECT_FALSE(sample.keepsFiles());
+    }
+
+    EXPECT_FALSE(fs::exists(root));
+}
+
+TEST_F(SampleWorkspaceTests, IgnoresTheExerciseWorkspaceVariable)
+{
+    const fs::path personal = fs::temp_directory_path() / "em_samples_test_personal_workspace";
+    std::error_code ignored;
+    fs::remove_all(personal, ignored);
+    ASSERT_EQ(_putenv_s(Workspace::kEnvironmentVariable, personal.string().c_str()), 0);
+
+    {
+        const SampleWorkspace sample("ignore");
+        EXPECT_NE(sample.root(), Workspace(personal).root());
+    }
+
+    EXPECT_FALSE(fs::exists(personal));
+}
+
+TEST_F(SampleWorkspaceTests, RejectsNamesThatCouldBreakThePath)
+{
+    const std::string tooLong(33, 'a');
+    const std::string names[] = {"", "a/b", "a\\b", "..", "a b", "a:b", tooLong};
+
+    for (const std::string& name : names)
+    {
+        EXPECT_THROW(SampleWorkspace{name}, WorkspaceError) << "name: " << name;
+    }
+}
+
+TEST_F(SampleWorkspaceTests, AcceptsLettersDigitsDashAndUnderscore)
+{
+    EXPECT_NO_THROW(SampleWorkspace{"build-2_a"});
 }
