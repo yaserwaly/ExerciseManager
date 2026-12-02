@@ -36,6 +36,9 @@
     <ClCompile Include="src\ExerciseExample.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\DefaultsExample.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\exercise_manager\samples\SampleResult.h">

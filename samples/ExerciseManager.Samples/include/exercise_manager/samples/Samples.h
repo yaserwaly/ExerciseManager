@@ -19,6 +19,12 @@ SampleResult runCourseExample(std::ostream& output);
 /// @return Passed if every check was true.
 SampleResult runExerciseExample(std::ostream& output);
 
+/// @brief Sample `defaults`: the default course and the default exercise, with DefaultsStore
+///        and with the real CLI on a scripted console.
+/// @param output Where the steps, the console sessions and the checks are printed.
+/// @return Passed if every check was true.
+SampleResult runDefaultsExample(std::ostream& output);
+
 /// @brief Adds every sample to a registry, in the order they should run.
 /// @param registry The registry to fill.
 /// @throws std::invalid_argument if a sample name is already registered.

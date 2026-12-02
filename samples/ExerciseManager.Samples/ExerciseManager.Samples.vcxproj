@@ -156,6 +156,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="src\CourseExample.cpp" />
+    <ClCompile Include="src\DefaultsExample.cpp" />
     <ClCompile Include="src\ExerciseExample.cpp" />
     <ClCompile Include="src\SampleChecks.cpp" />
     <ClCompile Include="src\SampleRegistry.cpp" />
