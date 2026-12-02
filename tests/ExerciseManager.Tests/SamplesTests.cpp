@@ -31,6 +31,7 @@ using exercise_manager::samples::SampleRegistry;
 using exercise_manager::samples::SampleChecks;
 using exercise_manager::samples::registerAllSamples;
 using exercise_manager::samples::runCourseExample;
+using exercise_manager::samples::runExerciseExample;
 
 // ---------- SampleResult ----------
 
@@ -704,4 +705,67 @@ TEST(CourseExampleTests, IsRegisteredAsCoursesAndPassesThroughTheRegistry)
 
     ASSERT_TRUE(registry.contains("courses"));
     EXPECT_EQ(registry.run("courses", output).status, SampleStatus::Passed);
+}
+
+// ---------- ExerciseExample ----------
+
+TEST(ExerciseExampleTests, PassesAndShowsEveryStep)
+{
+    std::ostringstream output;
+
+    const SampleResult result = runExerciseExample(output);
+
+    EXPECT_EQ(result.status, SampleStatus::Passed) << result.message << "\n" << output.str();
+    EXPECT_NE(output.str().find("[ok]"), std::string::npos);
+    EXPECT_EQ(output.str().find("[FAIL]"), std::string::npos);
+    EXPECT_NE(output.str().find("Step 8:"), std::string::npos);
+}
+
+TEST(ExerciseExampleTests, IgnoresTheExerciseWorkspaceVariable)
+{
+    const fs::path personal = fs::temp_directory_path() / "em_samples_test_exercise_personal";
+    std::error_code ignored;
+    fs::remove_all(personal, ignored);
+    ASSERT_EQ(_putenv_s(Workspace::kEnvironmentVariable, personal.string().c_str()), 0);
+
+    std::ostringstream output;
+    const SampleResult result = runExerciseExample(output);
+    _putenv_s(Workspace::kEnvironmentVariable, "");
+
+    EXPECT_EQ(result.status, SampleStatus::Passed);
+    EXPECT_FALSE(fs::exists(personal));
+}
+
+TEST(ExerciseExampleTests, LeavesNoTemporaryFolderBehind)
+{
+    auto countFolders = []
+    {
+        std::size_t count = 0;
+        for (const fs::directory_entry& entry : fs::directory_iterator(fs::temp_directory_path()))
+        {
+            if (entry.path().filename().string().rfind("em_samples_exercises_", 0) == 0)
+            {
+                ++count;
+            }
+        }
+        return count;
+    };
+    const std::size_t before = countFolders();
+
+    std::ostringstream output;
+    runExerciseExample(output);
+
+    EXPECT_EQ(countFolders(), before);
+}
+
+TEST(ExerciseExampleTests, IsRegisteredAfterCoursesAndPassesThroughTheRegistry)
+{
+    SampleRegistry registry;
+    registerAllSamples(registry);
+    std::ostringstream output;
+
+    ASSERT_GE(registry.entries().size(), 2u);
+    EXPECT_EQ(registry.entries()[0].name, "courses");
+    EXPECT_EQ(registry.entries()[1].name, "exercises");
+    EXPECT_EQ(registry.run("exercises", output).status, SampleStatus::Passed);
 }

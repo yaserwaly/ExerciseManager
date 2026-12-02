@@ -7,6 +7,11 @@ void registerAllSamples(SampleRegistry& registry)
 {
     registry.add("courses", "Add, update, move and delete courses with CourseService.",
                  runCourseExample);
+
+    registry.add(
+        "exercises",
+        "Add (with generated files), update, move and delete exercises with ExerciseService.",
+        runExerciseExample);
 }
 
 } // namespace exercise_manager::samples
