@@ -16,82 +16,16 @@
 #include "exercise_manager/DefaultsStore.h"
 #include "exercise_manager/Errors.h"
 #include "exercise_manager/ExerciseService.h"
-#include "exercise_manager/IBuildRunner.h"
 #include "exercise_manager/JsonCourseRepository.h"
-#include "exercise_manager/cli/CliApp.h"
 #include "exercise_manager/samples/SampleChecks.h"
+#include "exercise_manager/samples/SampleSession.h"
 #include "exercise_manager/samples/SampleWorkspace.h"
-#include "exercise_manager/samples/ScriptedConsole.h"
 
-#include <sstream>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace exercise_manager::samples
 {
-
-namespace
-{
-
-using Calls = std::vector<std::pair<int, int>>;
-
-// A build runner that builds nothing and only records which exercise was run.
-// The real build is shown by the `build` sample.
-class RecordingRunner : public IBuildRunner
-{
-  public:
-    BuildResult buildAndRun(int courseId, int exerciseNumber) override
-    {
-        calls.emplace_back(courseId, exerciseNumber);
-        return BuildResult{0};
-    }
-
-    Calls calls;
-};
-
-struct SessionResult
-{
-    std::string text;
-    int exitCode = -1;
-    bool allInputUsed = false;
-};
-
-// Runs the real CLI on a scripted console. The session is captured in a string, then
-// printed, so the sample can look at it.
-SessionResult runSession(std::vector<std::string> lines, ICourseRepository& repository,
-                         CourseService& courses, ExerciseService& exercises,
-                         DefaultsStore& defaults, IBuildRunner& runner, const Workspace& workspace,
-                         std::ostream& out)
-{
-    std::ostringstream captured;
-    ScriptedConsole console(std::move(lines), captured);
-    cli::CliApp app(console, repository, courses, exercises, defaults, runner, workspace);
-
-    SessionResult result;
-    result.exitCode = app.run();
-    result.allInputUsed = console.allInputUsed();
-    result.text = captured.str();
-
-    out << "----- console session starts -----\n"
-        << result.text << "----- console session ends -----\n";
-    return result;
-}
-
-bool contains(const std::string& text, const std::string& part)
-{
-    return text.find(part) != std::string::npos;
-}
-
-// True if `first` appears in the text, and `second` appears after it.
-bool appearsBefore(const std::string& text, const std::string& first, const std::string& second)
-{
-    const std::size_t a = text.find(first);
-    const std::size_t b = text.find(second);
-    return a != std::string::npos && b != std::string::npos && a < b;
-}
-
-} // namespace
 
 SampleResult runDefaultsExample(std::ostream& out)
 {

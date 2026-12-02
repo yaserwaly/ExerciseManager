@@ -5,6 +5,11 @@
 #include "exercise_manager/samples/SampleRegistry.h"
 #include "exercise_manager/samples/SampleChecks.h"
 #include "exercise_manager/samples/Samples.h"
+#include "exercise_manager/CourseService.h"
+#include "exercise_manager/DefaultsStore.h"
+#include "exercise_manager/ExerciseService.h"
+#include "exercise_manager/JsonCourseRepository.h"
+#include "exercise_manager/samples/SampleSession.h"
 
 #include "exercise_manager/Errors.h"
 #include "exercise_manager/Workspace.h"
@@ -33,6 +38,14 @@ using exercise_manager::samples::registerAllSamples;
 using exercise_manager::samples::runCourseExample;
 using exercise_manager::samples::runExerciseExample;
 using exercise_manager::samples::runDefaultsExample;
+using exercise_manager::CourseService;
+using exercise_manager::DefaultsStore;
+using exercise_manager::ExerciseService;
+using exercise_manager::JsonCourseRepository;
+using exercise_manager::samples::RecordingRunner;
+using exercise_manager::samples::runSession;
+
+namespace samples = exercise_manager::samples;
 
 // ---------- SampleResult ----------
 
@@ -832,4 +845,97 @@ TEST(DefaultsExampleTests, IsRegisteredThirdAndPassesThroughTheRegistry)
     ASSERT_GE(registry.entries().size(), 3u);
     EXPECT_EQ(registry.entries()[2].name, "defaults");
     EXPECT_EQ(registry.run("defaults", output).status, SampleStatus::Passed);
+}
+
+// ---------- SampleSession ----------
+
+namespace
+{
+
+// A temporary workspace with the real storage and services, for the session tests.
+struct SessionFixture
+{
+    SampleWorkspace sample{"session"};
+    JsonCourseRepository repository{sample.workspace()};
+    CourseService courses{repository, sample.workspace()};
+    ExerciseService exercises{repository, sample.workspace()};
+    DefaultsStore defaults{sample.workspace()};
+    RecordingRunner runner;
+};
+
+} // namespace
+
+TEST(SampleSessionTests, RecordingRunnerRecordsEveryCallAndReturnsExitCodeZero)
+{
+    RecordingRunner runner;
+
+    EXPECT_EQ(runner.buildAndRun(1, 2).exitCode, 0);
+    EXPECT_EQ(runner.buildAndRun(3, 4).exitCode, 0);
+
+    EXPECT_EQ(runner.calls, samples::Calls({{1, 2}, {3, 4}}));
+}
+
+TEST(SampleSessionTests, RunSessionReturnsTheTextTheExitCodeAndTheInputState)
+{
+    SessionFixture f;
+    std::ostringstream out;
+
+    const samples::SessionResult result =
+        runSession({"7"}, f.repository, f.courses, f.exercises, f.defaults, f.runner,
+                   f.sample.workspace(), out);
+
+    EXPECT_EQ(result.exitCode, 0);
+    EXPECT_TRUE(result.allInputUsed);
+    EXPECT_TRUE(samples::contains(result.text, "[1] Open course\n"));
+    EXPECT_TRUE(samples::contains(result.text, "Choose option [1-7]: 7\n"));
+}
+
+TEST(SampleSessionTests, RunSessionPrintsTheSessionBetweenTwoMarkers)
+{
+    SessionFixture f;
+    std::ostringstream out;
+
+    const samples::SessionResult result =
+        runSession({"7"}, f.repository, f.courses, f.exercises, f.defaults, f.runner,
+                   f.sample.workspace(), out);
+
+    EXPECT_TRUE(
+        samples::appearsBefore(out.str(), "----- console session starts -----\n", result.text));
+    EXPECT_TRUE(
+        samples::appearsBefore(out.str(), result.text, "----- console session ends -----\n"));
+}
+
+TEST(SampleSessionTests, RunSessionReportsLinesThatWereNotUsed)
+{
+    SessionFixture f;
+    std::ostringstream out;
+
+    const samples::SessionResult result =
+        runSession({"7", "7"}, f.repository, f.courses, f.exercises, f.defaults, f.runner,
+                   f.sample.workspace(), out);
+
+    EXPECT_EQ(result.exitCode, 0);
+    EXPECT_FALSE(result.allInputUsed);
+}
+
+TEST(SampleSessionTests, ContainsFindsAPartOfATextAndNothingElse)
+{
+    EXPECT_TRUE(samples::contains("abc def", "c d"));
+    EXPECT_FALSE(samples::contains("abc def", "xyz"));
+}
+
+TEST(SampleSessionTests, CountOccurrencesCountsSeparateMatchesOnly)
+{
+    EXPECT_EQ(samples::countOccurrences("ab ab ab", "ab"), 3u);
+    EXPECT_EQ(samples::countOccurrences("aaaa", "aa"), 2u);
+    EXPECT_EQ(samples::countOccurrences("abc", "x"), 0u);
+    EXPECT_EQ(samples::countOccurrences("abc", ""), 0u);
+}
+
+TEST(SampleSessionTests, AppearsBeforeNeedsBothPartsInTheRightOrder)
+{
+    EXPECT_TRUE(samples::appearsBefore("one two", "one", "two"));
+    EXPECT_FALSE(samples::appearsBefore("two one", "one", "two"));
+    EXPECT_FALSE(samples::appearsBefore("one", "one", "two"));
+    EXPECT_FALSE(samples::appearsBefore("two", "one", "two"));
 }
