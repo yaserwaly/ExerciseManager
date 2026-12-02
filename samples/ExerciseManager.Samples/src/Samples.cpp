@@ -15,6 +15,10 @@ void registerAllSamples(SampleRegistry& registry)
 
     registry.add("defaults", "Default course and default exercise: DefaultsStore and the real CLI.",
                  runDefaultsExample);
+
+    registry.add("cancel",
+                 "Cancel any operation with /c in the real CLI. The workspace does not change.",
+                 runCancelExample);
 }
 
 } // namespace exercise_manager::samples

@@ -25,6 +25,12 @@ SampleResult runExerciseExample(std::ostream& output);
 /// @return Passed if every check was true.
 SampleResult runDefaultsExample(std::ostream& output);
 
+/// @brief Sample `cancel`: cancelling every operation with `/c` in the real CLI, and a
+///        snapshot of the workspace that proves nothing changed.
+/// @param output Where the steps, the console sessions and the checks are printed.
+/// @return Passed if every check was true.
+SampleResult runCancelExample(std::ostream& output);
+
 /// @brief Adds every sample to a registry, in the order they should run.
 /// @param registry The registry to fill.
 /// @throws std::invalid_argument if a sample name is already registered.

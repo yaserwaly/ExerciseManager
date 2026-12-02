@@ -42,6 +42,9 @@
     <ClCompile Include="src\SampleSession.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\CancelExample.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\exercise_manager\samples\SampleResult.h">
