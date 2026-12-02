@@ -155,8 +155,10 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="src\CourseExample.cpp" />
     <ClCompile Include="src\SampleChecks.cpp" />
     <ClCompile Include="src\SampleRegistry.cpp" />
+    <ClCompile Include="src\Samples.cpp" />
     <ClCompile Include="src\SampleWorkspace.cpp" />
     <ClCompile Include="src\ScriptedConsole.cpp" />
   </ItemGroup>
@@ -172,6 +174,7 @@
     <ClInclude Include="include\exercise_manager\samples\SampleChecks.h" />
     <ClInclude Include="include\exercise_manager\samples\SampleRegistry.h" />
     <ClInclude Include="include\exercise_manager\samples\SampleResult.h" />
+    <ClInclude Include="include\exercise_manager\samples\Samples.h" />
     <ClInclude Include="include\exercise_manager\samples\SampleWorkspace.h" />
     <ClInclude Include="include\exercise_manager\samples\ScriptedConsole.h" />
   </ItemGroup>

@@ -4,6 +4,7 @@
 #include "exercise_manager/cli/ConsoleUtils.h"
 #include "exercise_manager/samples/SampleRegistry.h"
 #include "exercise_manager/samples/SampleChecks.h"
+#include "exercise_manager/samples/Samples.h"
 
 #include "exercise_manager/Errors.h"
 #include "exercise_manager/Workspace.h"
@@ -28,6 +29,8 @@ using exercise_manager::samples::ScriptedConsole;
 using exercise_manager::samples::NamedSampleResult;
 using exercise_manager::samples::SampleRegistry;
 using exercise_manager::samples::SampleChecks;
+using exercise_manager::samples::registerAllSamples;
+using exercise_manager::samples::runCourseExample;
 
 // ---------- SampleResult ----------
 
@@ -640,4 +643,65 @@ TEST(SampleChecksTests, CheckThrowsLetsAnotherTypeOfErrorThrough)
                                                         [] { throw std::logic_error("other"); }),
                  std::logic_error);
     EXPECT_EQ(checks.total(), 0u);
+}
+
+// ---------- CourseExample ----------
+
+TEST(CourseExampleTests, PassesAndShowsEveryStep)
+{
+    std::ostringstream output;
+
+    const SampleResult result = runCourseExample(output);
+
+    EXPECT_EQ(result.status, SampleStatus::Passed) << result.message << "\n" << output.str();
+    EXPECT_NE(output.str().find("[ok]"), std::string::npos);
+    EXPECT_EQ(output.str().find("[FAIL]"), std::string::npos);
+    EXPECT_NE(output.str().find("Step 6:"), std::string::npos);
+}
+
+TEST(CourseExampleTests, IgnoresTheExerciseWorkspaceVariable)
+{
+    const fs::path personal = fs::temp_directory_path() / "em_samples_test_course_personal";
+    std::error_code ignored;
+    fs::remove_all(personal, ignored);
+    ASSERT_EQ(_putenv_s(Workspace::kEnvironmentVariable, personal.string().c_str()), 0);
+
+    std::ostringstream output;
+    const SampleResult result = runCourseExample(output);
+    _putenv_s(Workspace::kEnvironmentVariable, "");
+
+    EXPECT_EQ(result.status, SampleStatus::Passed);
+    EXPECT_FALSE(fs::exists(personal));
+}
+
+TEST(CourseExampleTests, LeavesNoTemporaryFolderBehind)
+{
+    auto countFolders = []
+    {
+        std::size_t count = 0;
+        for (const fs::directory_entry& entry : fs::directory_iterator(fs::temp_directory_path()))
+        {
+            if (entry.path().filename().string().rfind("em_samples_courses_", 0) == 0)
+            {
+                ++count;
+            }
+        }
+        return count;
+    };
+    const std::size_t before = countFolders();
+
+    std::ostringstream output;
+    runCourseExample(output);
+
+    EXPECT_EQ(countFolders(), before);
+}
+
+TEST(CourseExampleTests, IsRegisteredAsCoursesAndPassesThroughTheRegistry)
+{
+    SampleRegistry registry;
+    registerAllSamples(registry);
+    std::ostringstream output;
+
+    ASSERT_TRUE(registry.contains("courses"));
+    EXPECT_EQ(registry.run("courses", output).status, SampleStatus::Passed);
 }
