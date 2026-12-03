@@ -155,6 +155,7 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="src\BuildExample.cpp" />
     <ClCompile Include="src\CancelExample.cpp" />
     <ClCompile Include="src\CourseExample.cpp" />
     <ClCompile Include="src\DefaultsExample.cpp" />

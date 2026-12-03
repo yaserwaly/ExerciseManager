@@ -1003,3 +1003,29 @@ TEST(CancelExampleTests, IsRegisteredFourthAndPassesThroughTheRegistry)
     EXPECT_EQ(registry.entries()[3].name, "cancel");
     EXPECT_EQ(registry.run("cancel", output).status, SampleStatus::Passed);
 }
+
+// ---------- BuildExample ----------
+
+TEST(BuildExampleTests, IsRegisteredFifthAndHasADescription)
+{
+    SampleRegistry registry;
+    registerAllSamples(registry);
+
+    ASSERT_EQ(registry.entries().size(), 5u);
+    EXPECT_EQ(registry.entries()[4].name, "build");
+    EXPECT_FALSE(registry.entries()[4].description.empty());
+}
+
+TEST(BuildExampleTests, RegisterAllSamplesAddsEverySampleOnce)
+{
+    SampleRegistry registry;
+    registerAllSamples(registry);
+
+    const char* const names[] = {"courses", "exercises", "defaults", "cancel", "build"};
+    ASSERT_EQ(registry.entries().size(), 5u);
+    for (std::size_t i = 0; i < 5; ++i)
+    {
+        EXPECT_EQ(registry.entries()[i].name, names[i]);
+    }
+    EXPECT_THROW(registerAllSamples(registry), std::invalid_argument);
+}

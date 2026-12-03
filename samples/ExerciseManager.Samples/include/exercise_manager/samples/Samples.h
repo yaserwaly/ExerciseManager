@@ -31,6 +31,14 @@ SampleResult runDefaultsExample(std::ostream& output);
 /// @return Passed if every check was true.
 SampleResult runCancelExample(std::ostream& output);
 
+/// @brief Sample `build`: builds and runs one exercise with the real MsvcBuildRunner, with
+///        a shared library, a failed build and a fix.
+///
+/// Needs Visual Studio with the C++ tools. If it is not installed, the result is Skipped.
+/// @param output Where the steps and the checks are printed.
+/// @return Passed if every check was true, or Skipped if Visual Studio was not found.
+SampleResult runBuildExample(std::ostream& output);
+
 /// @brief Adds every sample to a registry, in the order they should run.
 /// @param registry The registry to fill.
 /// @throws std::invalid_argument if a sample name is already registered.

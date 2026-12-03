@@ -19,6 +19,10 @@ void registerAllSamples(SampleRegistry& registry)
     registry.add("cancel",
                  "Cancel any operation with /c in the real CLI. The workspace does not change.",
                  runCancelExample);
+
+    registry.add("build",
+                 "Build and run one exercise with the real compiler (needs Visual Studio).",
+                 runBuildExample);
 }
 
 } // namespace exercise_manager::samples
