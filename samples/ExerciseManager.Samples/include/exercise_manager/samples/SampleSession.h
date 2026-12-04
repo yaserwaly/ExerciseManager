@@ -51,7 +51,14 @@ struct SessionResult
 /// The session is captured in a string, printed between two marker lines, and returned, so
 /// the sample can also look at its text.
 /// @param lines The lines the "user" types, in order.
+/// @param repository The course storage the CLI uses.
+/// @param courses The course service the CLI uses.
+/// @param exercises The exercise service the CLI uses.
+/// @param defaults The store of the default course and the default exercises.
+/// @param runner The runner that builds and runs an exercise (usually a RecordingRunner).
+/// @param workspace The workspace the CLI shows paths of.
 /// @param out Where the session is printed.
+/// @return The text of the session, the exit code of the CLI, and whether every line was read.
 SessionResult runSession(std::vector<std::string> lines, ICourseRepository& repository,
                          CourseService& courses, ExerciseService& exercises,
                          DefaultsStore& defaults, IBuildRunner& runner, const Workspace& workspace,
