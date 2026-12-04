@@ -10,6 +10,7 @@
 #include "exercise_manager/ExerciseService.h"
 #include "exercise_manager/JsonCourseRepository.h"
 #include "exercise_manager/samples/SampleSession.h"
+#include "exercise_manager/samples/SamplesProgram.h"
 
 #include "exercise_manager/Errors.h"
 #include "exercise_manager/Workspace.h"
@@ -22,6 +23,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace fs = std::filesystem;
 
@@ -1028,4 +1030,222 @@ TEST(BuildExampleTests, RegisterAllSamplesAddsEverySampleOnce)
         EXPECT_EQ(registry.entries()[i].name, names[i]);
     }
     EXPECT_THROW(registerAllSamples(registry), std::invalid_argument);
+}
+
+// ---------- statusText ----------
+
+TEST(SamplesTests, StatusTextIsTheUpperCaseNameOfTheStatus)
+{
+    EXPECT_STREQ(exercise_manager::samples::statusText(SampleStatus::Passed), "PASSED");
+    EXPECT_STREQ(exercise_manager::samples::statusText(SampleStatus::Skipped), "SKIPPED");
+    EXPECT_STREQ(exercise_manager::samples::statusText(SampleStatus::Failed), "FAILED");
+}
+
+// ---------- SamplesProgram ----------
+
+namespace
+{
+
+struct ProgramRun
+{
+    int exitCode = -1;
+    std::string out;
+    std::string err;
+};
+
+// Fake samples that only record that they ran: alpha passes, beta is skipped, and gamma
+// (only if asked) fails.
+SampleRegistry makeProgramRegistry(std::vector<std::string>& ran, bool withFailure)
+{
+    SampleRegistry registry;
+    registry.add("alpha", "First sample.",
+                 [&ran](std::ostream& out)
+                 {
+                     ran.push_back("alpha");
+                     out << "alpha ran\n";
+                     return SampleResult::passed();
+                 });
+    if (withFailure)
+    {
+        registry.add("gamma", "Fails.",
+                     [&ran](std::ostream&)
+                     {
+                         ran.push_back("gamma");
+                         return SampleResult::failed("a check was false");
+                     });
+    }
+    registry.add("beta", "Second sample.",
+                 [&ran](std::ostream&)
+                 {
+                     ran.push_back("beta");
+                     return SampleResult::skipped("no compiler");
+                 });
+    return registry;
+}
+
+ProgramRun runProgram(const std::vector<std::string>& arguments, const SampleRegistry& registry)
+{
+    std::ostringstream out;
+    std::ostringstream err;
+    ProgramRun run;
+    run.exitCode = samples::runSamplesProgram(arguments, registry, out, err);
+    run.out = out.str();
+    run.err = err.str();
+    return run;
+}
+
+} // namespace
+
+TEST(SamplesProgramTests, NoArgumentRunsEverySampleInOrderAndSucceeds)
+{
+    std::vector<std::string> ran;
+    const SampleRegistry registry = makeProgramRegistry(ran, false);
+
+    const ProgramRun run = runProgram({}, registry);
+
+    EXPECT_EQ(run.exitCode, samples::kExitSuccess);
+    EXPECT_EQ(ran, (std::vector<std::string>{"alpha", "beta"}));
+    EXPECT_TRUE(contains(run.out, "alpha ran\n"));
+    EXPECT_TRUE(contains(run.out, "=== Summary ===\n"));
+    EXPECT_TRUE(contains(run.out, "1 passed, 1 skipped, 0 failed\n"));
+    EXPECT_TRUE(run.err.empty());
+}
+
+TEST(SamplesProgramTests, AFailedSampleGivesExitCodeOneAndTheOthersStillRun)
+{
+    std::vector<std::string> ran;
+    const SampleRegistry registry = makeProgramRegistry(ran, true);
+
+    const ProgramRun run = runProgram({}, registry);
+
+    EXPECT_EQ(run.exitCode, samples::kExitSampleFailed);
+    EXPECT_EQ(ran, (std::vector<std::string>{"alpha", "gamma", "beta"}));
+    EXPECT_TRUE(contains(run.out, "gamma: a check was false\n"));
+    EXPECT_TRUE(contains(run.out, "1 passed, 1 skipped, 1 failed\n"));
+}
+
+TEST(SamplesProgramTests, TheSummaryShowsTheReasonOfASkippedSample)
+{
+    std::vector<std::string> ran;
+    const SampleRegistry registry = makeProgramRegistry(ran, false);
+
+    const ProgramRun run = runProgram({}, registry);
+
+    EXPECT_TRUE(contains(run.out, "SKIPPED"));
+    EXPECT_TRUE(contains(run.out, "beta: no compiler\n"));
+}
+
+TEST(SamplesProgramTests, ListShowsNamesAndDescriptionsAndRunsNothing)
+{
+    std::vector<std::string> ran;
+    const SampleRegistry registry = makeProgramRegistry(ran, false);
+
+    const ProgramRun run = runProgram({"--list"}, registry);
+
+    EXPECT_EQ(run.exitCode, samples::kExitSuccess);
+    EXPECT_TRUE(ran.empty());
+    EXPECT_TRUE(contains(run.out, "alpha"));
+    EXPECT_TRUE(contains(run.out, "First sample."));
+    EXPECT_TRUE(contains(run.out, "beta"));
+    EXPECT_TRUE(contains(run.out, "Second sample."));
+    EXPECT_FALSE(contains(run.out, "=== Summary ==="));
+}
+
+TEST(SamplesProgramTests, OnlyRunsTheChosenSampleAndNothingElse)
+{
+    std::vector<std::string> ran;
+    const SampleRegistry registry = makeProgramRegistry(ran, true);
+
+    const ProgramRun run = runProgram({"--only=beta"}, registry);
+
+    EXPECT_EQ(run.exitCode, samples::kExitSuccess);
+    EXPECT_EQ(ran, (std::vector<std::string>{"beta"}));
+    EXPECT_TRUE(contains(run.out, "0 passed, 1 skipped, 0 failed\n"));
+}
+
+TEST(SamplesProgramTests, OnlyWithAFailingSampleGivesExitCodeOne)
+{
+    std::vector<std::string> ran;
+    const SampleRegistry registry = makeProgramRegistry(ran, true);
+
+    const ProgramRun run = runProgram({"--only=gamma"}, registry);
+
+    EXPECT_EQ(run.exitCode, samples::kExitSampleFailed);
+    EXPECT_EQ(ran, (std::vector<std::string>{"gamma"}));
+}
+
+TEST(SamplesProgramTests, OnlyWithAnUnknownNameIsAUsageErrorAndRunsNothing)
+{
+    std::vector<std::string> ran;
+    const SampleRegistry registry = makeProgramRegistry(ran, false);
+
+    const ProgramRun run = runProgram({"--only=nope"}, registry);
+
+    EXPECT_EQ(run.exitCode, samples::kExitUsageError);
+    EXPECT_TRUE(ran.empty());
+    EXPECT_TRUE(run.out.empty());
+    EXPECT_TRUE(contains(run.err, "Unknown sample: nope"));
+    EXPECT_TRUE(contains(run.err, "Available samples: alpha, beta"));
+}
+
+TEST(SamplesProgramTests, OnlyWithoutANameIsAUsageError)
+{
+    std::vector<std::string> ran;
+    const SampleRegistry registry = makeProgramRegistry(ran, false);
+
+    const ProgramRun run = runProgram({"--only="}, registry);
+
+    EXPECT_EQ(run.exitCode, samples::kExitUsageError);
+    EXPECT_TRUE(ran.empty());
+    EXPECT_TRUE(contains(run.err, "--only needs the name of a sample"));
+}
+
+TEST(SamplesProgramTests, AnUnknownArgumentIsAUsageErrorWithTheUsageText)
+{
+    std::vector<std::string> ran;
+    const SampleRegistry registry = makeProgramRegistry(ran, false);
+
+    const ProgramRun run = runProgram({"--whatever"}, registry);
+
+    EXPECT_EQ(run.exitCode, samples::kExitUsageError);
+    EXPECT_TRUE(ran.empty());
+    EXPECT_TRUE(run.out.empty());
+    EXPECT_TRUE(contains(run.err, "Unknown argument: --whatever"));
+    EXPECT_TRUE(contains(run.err, "Usage: ExerciseManager.Samples.App"));
+}
+
+TEST(SamplesProgramTests, MoreThanOneArgumentIsAUsageError)
+{
+    std::vector<std::string> ran;
+    const SampleRegistry registry = makeProgramRegistry(ran, false);
+
+    const ProgramRun run = runProgram({"--list", "--only=alpha"}, registry);
+
+    EXPECT_EQ(run.exitCode, samples::kExitUsageError);
+    EXPECT_TRUE(ran.empty());
+    EXPECT_TRUE(contains(run.err, "Too many arguments."));
+}
+
+TEST(SamplesProgramTests, HelpShowsTheUsageOnTheOutputAndSucceeds)
+{
+    std::vector<std::string> ran;
+    const SampleRegistry registry = makeProgramRegistry(ran, false);
+
+    const ProgramRun run = runProgram({"--help"}, registry);
+
+    EXPECT_EQ(run.exitCode, samples::kExitSuccess);
+    EXPECT_TRUE(ran.empty());
+    EXPECT_TRUE(run.err.empty());
+    EXPECT_TRUE(contains(run.out, "Usage: ExerciseManager.Samples.App"));
+    EXPECT_TRUE(contains(run.out, "EXERCISE_SAMPLES_KEEP=1"));
+}
+
+TEST(SamplesProgramTests, AnEmptyRegistryRunsNothingAndSucceeds)
+{
+    const SampleRegistry registry;
+
+    const ProgramRun run = runProgram({}, registry);
+
+    EXPECT_EQ(run.exitCode, samples::kExitSuccess);
+    EXPECT_TRUE(contains(run.out, "0 passed, 0 skipped, 0 failed\n"));
 }

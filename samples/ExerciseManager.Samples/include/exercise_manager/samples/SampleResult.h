@@ -14,6 +14,21 @@ enum class SampleStatus
     Skipped ///< The sample could not run here (for example, Visual Studio is not installed).
 };
 
+/// @brief The status as upper-case text: PASSED, FAILED or SKIPPED.
+inline const char* statusText(SampleStatus status) noexcept
+{
+    switch (status)
+    {
+    case SampleStatus::Passed:
+        return "PASSED";
+    case SampleStatus::Skipped:
+        return "SKIPPED";
+    case SampleStatus::Failed:
+        break;
+    }
+    return "FAILED";
+}
+
 /// @brief The result of running one sample.
 ///
 /// A sample checks its own results with explicit checks (never `assert`, which

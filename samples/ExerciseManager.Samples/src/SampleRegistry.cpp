@@ -26,20 +26,6 @@ bool isValidName(std::string_view name)
         { return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '-' || c == '_'; });
 }
 
-const char* statusText(SampleStatus status)
-{
-    switch (status)
-    {
-    case SampleStatus::Passed:
-        return "PASSED";
-    case SampleStatus::Skipped:
-        return "SKIPPED";
-    case SampleStatus::Failed:
-        break;
-    }
-    return "FAILED";
-}
-
 // Runs the code of one sample. An error inside it becomes a Failed result.
 SampleResult runGuarded(const SampleEntry& entry, std::ostream& output)
 {
