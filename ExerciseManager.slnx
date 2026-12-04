@@ -3,6 +3,8 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
+  <Project Path="samples/ExerciseManager.Samples.App/ExerciseManager.Samples.App.vcxproj" Id="3085236f-ba6a-4493-b8a7-db2692cf3eca" />
+  <Project Path="samples/ExerciseManager.Samples/ExerciseManager.Samples.vcxproj" Id="6dec4f33-9c81-46b0-8007-346a2540807f" />
   <Project Path="src/ExerciseManager.App/ExerciseManager.App.vcxproj" Id="0501423c-8113-40b7-8d2d-42f3792d44ca" />
   <Project Path="src/ExerciseManager.Cli/ExerciseManager.Cli.vcxproj" Id="eb189efa-5a03-4570-97ba-aa26a4a3b165" />
   <Project Path="src/ExerciseManager.Core/ExerciseManager.Core.vcxproj" Id="302660e9-30e9-4ade-85c8-3fc3a1d8845a" />

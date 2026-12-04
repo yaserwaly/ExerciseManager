@@ -7,6 +7,19 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Samples: two projects in `samples/` that are built with the solution: `ExerciseManager.Samples` (a static library with the samples) and `ExerciseManager.Samples.App` (a small console program that runs them).
+- Five samples, one per feature: `courses`, `exercises`, `defaults`, `cancel` and `build`. Each one checks its own results with explicit checks (never `assert`) and prints every check as `[ok]` or `[FAIL]`. Each file starts with a Doxygen `@example` comment.
+- The samples run on a temporary workspace (`SampleWorkspace`) that is deleted afterwards, even if a sample fails. They never read `EXERCISE_WORKSPACE`, so they never touch real data. Setting `EXERCISE_SAMPLES_KEEP=1` keeps the folder and prints its path.
+- The `defaults` and `cancel` samples run the real CLI (`CliApp`) on a scripted console (`ScriptedConsole`), so the whole session is printed. The `cancel` sample compares a snapshot of the whole workspace before and after, to prove that cancelling with `/c` changes nothing.
+- The `build` sample uses the real `MsvcBuildRunner`: it builds and runs a generated exercise, an exercise that uses a shared library, a build that fails on purpose (with the compiler output), and the fixed code. It is skipped, not failed, if Visual Studio is not installed.
+- Samples program: no argument runs every sample, `--list` shows the names, `--only=<name>` runs one sample and `--help` shows the usage. A summary is printed at the end. Exit code: 0 if every sample passed or was skipped, 1 if a sample failed, 2 for wrong arguments.
+- Support code of the samples: `SampleResult`, `SampleChecks`, `SampleRegistry`, `ScriptedConsole`, `SampleWorkspace` and `SampleSession` (`RecordingRunner` and `runSession`).
+- Tests for the support code, the program and every sample that needs no compiler. The `build` sample is not run by the tests, because `MsvcBuildRunnerTests` already cover the real build.
+
+### Changed
+- Doxygen reads the samples (`INPUT`) and looks for examples in sub-folders (`EXAMPLE_RECURSIVE`), so each sample has its own `@example` page.
+
 ## [0.1.0] - 2026-11-30
 
 ### Added
