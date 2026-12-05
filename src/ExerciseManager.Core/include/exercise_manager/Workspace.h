@@ -27,9 +27,13 @@ public:
     /// @brief Name of the environment variable that holds the workspace path.
     static constexpr const char* kEnvironmentVariable = "EXERCISE_WORKSPACE";
 
-    /// @brief Folder names inside the workspace.
+    /// @brief Name of the folder that holds all course folders.
     static constexpr const char* kCoursesFolder = "Courses";
+
+    /// @brief Name of the folder of the shared libraries.
     static constexpr const char* kSharedFolder = "shared";
+
+    /// @brief Name of the folder for build output.
     static constexpr const char* kBuildFolder = "build";
 
     /// @brief File name of the list of all courses, inside the Courses folder.

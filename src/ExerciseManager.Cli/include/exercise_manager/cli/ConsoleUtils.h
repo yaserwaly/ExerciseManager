@@ -23,7 +23,10 @@ enum class InputStatus
 /// @tparam T The type of the answer.
 template <typename T> struct CancellableInput
 {
+    /// @brief How the question ended.
     InputStatus status = InputStatus::EndOfInput;
+
+    /// @brief The answer. It has a meaning only when status is InputStatus::Value.
     T value{};
 };
 

@@ -30,7 +30,10 @@ struct SampleEntry
 /// @brief The result of one sample, with its name.
 struct NamedSampleResult
 {
+    /// @brief The name of the sample that was run.
     std::string name;
+
+    /// @brief How that sample ended.
     SampleResult result;
 };
 
