@@ -31,12 +31,10 @@ class ScriptedConsole : public cli::IConsole
     /// @copydoc ScriptedConsole(std::initializer_list<std::string>, std::ostream&)
     ScriptedConsole(std::vector<std::string> lines, std::ostream& output);
 
-    /// @brief Prints text without a line break.
-    /// @param text The text to print.
+    /// @copydoc cli::IConsole::write
     void write(std::string_view text) override;
 
-    /// @brief Prints text followed by a line break.
-    /// @param text The text to print.
+    /// @copydoc cli::IConsole::writeLine
     void writeLine(std::string_view text) override;
 
     /// @brief Takes the next ready-made line and prints it (echo).
