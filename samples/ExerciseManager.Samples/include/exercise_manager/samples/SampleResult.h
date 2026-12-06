@@ -42,6 +42,7 @@ struct SampleResult
     std::string message;
 
     /// @brief A sample that ran and passed.
+    /// @return A Passed result without a message.
     static SampleResult passed()
     {
         return SampleResult{SampleStatus::Passed, {}};
@@ -49,6 +50,7 @@ struct SampleResult
 
     /// @brief A sample that failed.
     /// @param message What went wrong.
+    /// @return A Failed result with the message.
     static SampleResult failed(std::string message)
     {
         return SampleResult{SampleStatus::Failed, std::move(message)};
@@ -56,6 +58,7 @@ struct SampleResult
 
     /// @brief A sample that could not run in this environment.
     /// @param message Why it was skipped.
+    /// @return A Skipped result with the message.
     static SampleResult skipped(std::string message)
     {
         return SampleResult{SampleStatus::Skipped, std::move(message)};
@@ -64,6 +67,7 @@ struct SampleResult
     /// @brief True if the sample did not fail (Passed or Skipped).
     ///
     /// The sample program uses this for its exit code: a skipped sample is not a failure.
+    /// @return true for Passed and Skipped, false for Failed.
     bool isSuccess() const noexcept
     {
         return status != SampleStatus::Failed;

@@ -59,6 +59,7 @@ class SampleChecks
     bool allPassed() const noexcept;
 
     /// @brief The result of the sample: Passed, or Failed with the count and the first failure.
+    /// @return Passed if no check failed, otherwise Failed with a message.
     SampleResult result() const;
 
   private:
