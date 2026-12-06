@@ -30,6 +30,7 @@ class ICourseRepository
 
     /// @brief Checks whether a course exists in the storage.
     /// @param courseId The course number.
+    /// @return true if the course is stored, otherwise false.
     virtual bool exists(int courseId) const = 0;
 
     /// @brief Removes a course from the list of stored courses.
@@ -44,6 +45,7 @@ class ICourseRepository
     ///
     /// The stored order is the display order: a new course goes to the end, and saving
     /// an existing course keeps its position.
+    /// @return The course numbers, in display order.
     virtual std::vector<int> listCourseIds() const = 0;
 
     /// @brief Stores a new order of the courses.

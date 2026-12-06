@@ -54,6 +54,7 @@ public:
     explicit Workspace(const std::filesystem::path& root);
 
     /// @brief Creates a workspace from the `EXERCISE_WORKSPACE` environment variable.
+    /// @return The workspace for the folder named in the variable.
     /// @throws WorkspaceError if the variable is missing or empty.
     static Workspace fromEnvironment();
 
@@ -74,6 +75,8 @@ public:
     std::filesystem::path buildDir() const;
 
     /// @brief Folder of one course, e.g. `<workspace>/Courses/Course01`.
+    /// @param courseId The course number.
+    /// @return The course folder.
     /// @throws InvalidExerciseNameError if the course number is out of range.
     std::filesystem::path courseDir(int courseId) const;
 
@@ -81,6 +84,8 @@ public:
     std::filesystem::path coursesFile() const;
 
     /// @brief Exercises file of one course, e.g. `<workspace>/Courses/Course01/Exercises.json`.
+    /// @param courseId The course number.
+    /// @return The path of the exercises file.
     /// @throws InvalidExerciseNameError if the course number is out of range.
     std::filesystem::path exercisesFile(int courseId) const;
 
@@ -89,6 +94,8 @@ public:
 
     /// @brief File that stores the default exercise of one course,
     /// e.g. `<workspace>/Courses/Course01/DefaultExercise.json`.
+    /// @param courseId The course number.
+    /// @return The path of the default exercise file.
     /// @throws InvalidExerciseNameError if the course number is out of range.
     std::filesystem::path defaultExerciseFile(int courseId) const;
 
