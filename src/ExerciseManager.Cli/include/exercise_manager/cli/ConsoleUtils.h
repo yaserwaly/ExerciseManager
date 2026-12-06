@@ -48,11 +48,13 @@ class ConsoleUtils
     /// @brief The hint shown to the user, e.g. `(/c to cancel)`.
     ///
     /// It is built from kCancelInput, so the hint and the word can never differ.
+    /// @return The hint text.
     static std::string cancelHint();
 
     /// @brief A line that tells the user how to cancel, e.g. `Type /c at any question to cancel.`
     ///
     /// Shown once at the top of an operation screen. It is built from kCancelInput.
+    /// @return The notice text.
     static std::string cancelNotice();
 
     /// @brief Asks for a whole number inside a range, and asks again on bad input.
@@ -65,6 +67,10 @@ class ConsoleUtils
                                          int maxValue);
 
     /// @brief Like readNumber, but the cancel word cancels the question.
+    /// @param console The console to use.
+    /// @param prompt The text shown before reading.
+    /// @param minValue Smallest allowed number.
+    /// @param maxValue Largest allowed number.
     /// @return The number, or Cancelled, or EndOfInput.
     static CancellableInput<int> readNumberOrCancel(IConsole& console, std::string_view prompt,
                                                     int minValue, int maxValue);
@@ -82,6 +88,8 @@ class ConsoleUtils
     static std::optional<std::string> readText(IConsole& console, std::string_view prompt);
 
     /// @brief Like readText, but the cancel word cancels the question.
+    /// @param console The console to use.
+    /// @param prompt The text shown before reading.
     /// @return The line as typed, or Cancelled, or EndOfInput.
     static CancellableInput<std::string> readTextOrCancel(IConsole& console,
                                                           std::string_view prompt);
@@ -99,6 +107,9 @@ class ConsoleUtils
                                                      std::string_view current);
 
     /// @brief Like readTextOrKeep, but the cancel word cancels the question.
+    /// @param console The console to use.
+    /// @param prompt The text shown before the current value.
+    /// @param current The current value.
     /// @return The new text (or the current value), or Cancelled, or EndOfInput.
     static CancellableInput<std::string> readTextOrKeepOrCancel(IConsole& console,
                                                                 std::string_view prompt,
