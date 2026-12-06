@@ -27,6 +27,9 @@ class RecordingRunner : public IBuildRunner
 {
   public:
     /// @brief Records the call and returns exit code 0.
+    /// @param courseId The course number.
+    /// @param exerciseNumber The exercise number.
+    /// @return A result with exit code 0.
     BuildResult buildAndRun(int courseId, int exerciseNumber) override;
 
     /// @brief Every call, in order.

@@ -71,8 +71,8 @@ class ExerciseService
     ///
     /// The number of the deleted exercise becomes free again. There is no undo,
     /// so the workspace Git repository is the only safety net.
-    /// @param courseId The course number.
     /// If it is the default exercise of the course, the default is cleared too.
+    /// @param courseId The course number.
     /// @param exerciseNumber The number of the exercise to delete.
     /// @throws CourseNotFoundError if the course does not exist.
     /// @throws ExerciseNotFoundError if the course has no exercise with this number.

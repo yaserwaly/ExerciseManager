@@ -34,15 +34,30 @@ public:
     static std::string baseName(int courseId, int exerciseNumber);
 
     /// @brief Header file name, e.g. `C02Exercise013.hpp`.
+    /// @param courseId Course number (1..kMaxCourseId).
+    /// @param exerciseNumber Exercise number (1..kMaxExerciseNumber).
+    /// @return The header file name.
+    /// @throws InvalidExerciseNameError if a number is out of range.
     static std::string headerFileName(int courseId, int exerciseNumber);
 
     /// @brief Source file name, e.g. `C02Exercise013.cpp`.
+    /// @param courseId Course number (1..kMaxCourseId).
+    /// @param exerciseNumber Exercise number (1..kMaxExerciseNumber).
+    /// @return The source file name.
+    /// @throws InvalidExerciseNameError if a number is out of range.
     static std::string sourceFileName(int courseId, int exerciseNumber);
 
     /// @brief Folder name of a course, e.g. `Course02`.
+    /// @param courseId Course number (1..kMaxCourseId).
+    /// @return The course folder name.
+    /// @throws InvalidExerciseNameError if the course number is out of range.
     static std::string courseFolderName(int courseId);
 
     /// @brief Class name used inside the generated code, e.g. `ClsC01Exercise001`.
+    /// @param courseId Course number (1..kMaxCourseId).
+    /// @param exerciseNumber Exercise number (1..kMaxExerciseNumber).
+    /// @return The class name.
+    /// @throws InvalidExerciseNameError if a number is out of range.
     static std::string className(int courseId, int exerciseNumber);
 };
 

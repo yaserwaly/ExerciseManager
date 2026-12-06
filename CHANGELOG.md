@@ -19,6 +19,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - Doxygen reads the samples (`INPUT`) and looks for examples in sub-folders (`EXAMPLE_RECURSIVE`), so each sample has its own `@example` page.
+- Code documentation: Doxygen now also reads the CLI project and no longer reads `README.md` (this removes its only warning), so `doxygen Doxyfile` ends with no warnings. Missing member, `@param` and `@return` comments were added in the Core, CLI and samples headers, and the extra blank lines in `docs/overview.md` were removed.
 
 ## [0.1.0] - 2026-11-30
 
