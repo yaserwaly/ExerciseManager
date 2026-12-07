@@ -64,7 +64,7 @@ int ExerciseService::addExercise(int courseId, const std::string& name,
         throw DuplicateExerciseError("An exercise with this name already exists.");
     }
 
-        const int number = nextExerciseNumber(course);
+    const int number = nextExerciseNumber(course);
 
     // Files first: if this fails, the stored data is still unchanged.
     m_generator.generateExerciseFiles(courseId, number);
