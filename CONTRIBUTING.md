@@ -31,7 +31,7 @@ Types: `feat`, `fix`, `docs`, `test`, `chore`, `ci`, `refactor`.
 - Namespaces: `snake_case`
 - Classes and files: `PascalCase`
 - Functions and variables: `camelCase`
-- Member variables: `m` prefix
+- Member variables: `m_` prefix
 - Constants: `kPascalCase`
 
 ## Privacy rule

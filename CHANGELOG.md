@@ -16,6 +16,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - Samples program: no argument runs every sample, `--list` shows the names, `--only=<name>` runs one sample and `--help` shows the usage. A summary is printed at the end. Exit code: 0 if every sample passed or was skipped, 1 if a sample failed, 2 for wrong arguments.
 - Support code of the samples: `SampleResult`, `SampleChecks`, `SampleRegistry`, `ScriptedConsole`, `SampleWorkspace` and `SampleSession` (`RecordingRunner` and `runSession`).
 - Tests for the support code, the program and every sample that needs no compiler. The `build` sample is not run by the tests, because `MsvcBuildRunnerTests` already cover the real build.
+- Documentation: a final `README.md` and four pages in `docs/` (`usage.md` with output taken from the samples, `workspace-setup.md`, `architecture.md` and `conventions.md`). The member prefix in `CONTRIBUTING.md` is corrected to `m_`.
 
 ### Changed
 - Doxygen reads the samples (`INPUT`) and looks for examples in sub-folders (`EXAMPLE_RECURSIVE`), so each sample has its own `@example` page.
