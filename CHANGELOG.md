@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-10
+
 ### Added
 - Samples: two projects in `samples/` that are built with the solution: `ExerciseManager.Samples` (a static library with the samples) and `ExerciseManager.Samples.App` (a small console program that runs them).
 - Five samples, one per feature: `courses`, `exercises`, `defaults`, `cancel` and `build`. Each one checks its own results with explicit checks (never `assert`) and prints every check as `[ok]` or `[FAIL]`. Each file starts with a Doxygen `@example` comment.
