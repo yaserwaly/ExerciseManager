@@ -17,7 +17,7 @@ namespace exercise_manager
 ///   Courses/Course01/Exercises.json   exercises of one course
 ///   Courses/DefaultCourse.json        the default course (optional)
 ///   Courses/Course01/DefaultExercise.json   default exercise of one course (optional)
-///   Courses/Course01/C01Exercise001.hpp, ...
+///   Courses/Course01/C01Exercise001/C01Exercise001.hpp, .cpp   one folder per exercise
 ///   shared/      shared libraries for exercises
 ///   build/       build output
 /// @endcode
@@ -79,6 +79,16 @@ public:
     /// @return The course folder.
     /// @throws InvalidExerciseNameError if the course number is out of range.
     std::filesystem::path courseDir(int courseId) const;
+
+    /// @brief Folder of one exercise, e.g. `<workspace>/Courses/Course01/C01Exercise001`.
+    ///
+    /// The folder holds the `.hpp` and `.cpp` files of the exercise. Its name comes from
+    /// FileNaming, so it is built from numbers only.
+    /// @param courseId The course number.
+    /// @param exerciseNumber The exercise number.
+    /// @return The exercise folder.
+    /// @throws InvalidExerciseNameError if a number is out of range.
+    std::filesystem::path exerciseDir(int courseId, int exerciseNumber) const;
 
     /// @brief File that lists all courses, e.g. `<workspace>/Courses/Courses.json`.
     std::filesystem::path coursesFile() const;

@@ -59,6 +59,24 @@ public:
     /// @return The class name.
     /// @throws InvalidExerciseNameError if a number is out of range.
     static std::string className(int courseId, int exerciseNumber);
+
+    /// @brief Folder name of one exercise, e.g. `C02Exercise013`. It is the same as baseName().
+    /// @param courseId Course number (1..kMaxCourseId).
+    /// @param exerciseNumber Exercise number (1..kMaxExerciseNumber).
+    /// @return The exercise folder name.
+    /// @throws InvalidExerciseNameError if a number is out of range.
+    static std::string exerciseFolderName(int courseId, int exerciseNumber);
+
+    /// @brief Path of the exercise header as written in an `#include`, e.g.
+    /// `Course02/C02Exercise013/C02Exercise013.hpp`.
+    ///
+    /// It always uses `/`, so it works inside `#include "..."` and is relative to the
+    /// `Courses` folder.
+    /// @param courseId Course number (1..kMaxCourseId).
+    /// @param exerciseNumber Exercise number (1..kMaxExerciseNumber).
+    /// @return The include path.
+    /// @throws InvalidExerciseNameError if a number is out of range.
+    static std::string exerciseIncludePath(int courseId, int exerciseNumber);
 };
 
 } // namespace exercise_manager

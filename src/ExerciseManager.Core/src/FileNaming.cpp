@@ -56,4 +56,15 @@ std::string FileNaming::className(int courseId, int exerciseNumber)
     return "Cls" + baseName(courseId, exerciseNumber);
 }
 
+std::string FileNaming::exerciseFolderName(int courseId, int exerciseNumber)
+{
+    return baseName(courseId, exerciseNumber);
+}
+
+std::string FileNaming::exerciseIncludePath(int courseId, int exerciseNumber)
+{
+    return courseFolderName(courseId) + "/" + exerciseFolderName(courseId, exerciseNumber) + "/" +
+           headerFileName(courseId, exerciseNumber);
+}
+
 } // namespace exercise_manager
