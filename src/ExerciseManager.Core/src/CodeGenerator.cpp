@@ -45,18 +45,20 @@ void CodeGenerator::generateExerciseFiles(int courseId, int exerciseNumber) cons
 {
     // These throw InvalidExerciseNameError for numbers out of range, before anything is written.
     const fs::path courseDir = m_workspace.courseDir(courseId);
+    const fs::path exerciseDir =
+        m_workspace.guard().ensureInside(m_workspace.exerciseDir(courseId, exerciseNumber));
     const std::string baseName = FileNaming::baseName(courseId, exerciseNumber);
 
     const fs::path headerFile = m_workspace.guard().ensureInside(
-        courseDir / FileNaming::headerFileName(courseId, exerciseNumber));
+        exerciseDir / FileNaming::headerFileName(courseId, exerciseNumber));
     const fs::path sourceFile = m_workspace.guard().ensureInside(
-        courseDir / FileNaming::sourceFileName(courseId, exerciseNumber));
+        exerciseDir / FileNaming::sourceFileName(courseId, exerciseNumber));
 
-    // Check both files before writing anything, so we never leave half an exercise.
+    // Never write into an existing exercise folder: it may hold the user's own code.
     std::error_code error;
-    if (fs::exists(headerFile, error) || fs::exists(sourceFile, error))
+    if (fs::exists(exerciseDir, error))
     {
-        throw WorkspaceError("An exercise file already exists.");
+        throw WorkspaceError("An exercise folder already exists.");
     }
 
     // Render both texts first: if a template is broken, nothing is written.
@@ -73,8 +75,24 @@ void CodeGenerator::generateExerciseFiles(int courseId, int exerciseNumber) cons
         throw StorageError("Could not create the course folder.");
     }
 
-    writeTextFile(headerFile, headerText);
-    writeTextFile(sourceFile, sourceText);
+    fs::create_directory(exerciseDir, error);
+    if (error)
+    {
+        throw StorageError("Could not create the exercise folder.");
+    }
+
+    // The folder is new and ours: if a write fails, remove it so no half exercise is left.
+    try
+    {
+        writeTextFile(headerFile, headerText);
+        writeTextFile(sourceFile, sourceText);
+    }
+    catch (...)
+    {
+        std::error_code ignored;
+        fs::remove_all(exerciseDir, ignored);
+        throw;
+    }
 }
 
 } // namespace exercise_manager
