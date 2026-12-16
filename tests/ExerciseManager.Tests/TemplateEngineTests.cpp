@@ -69,11 +69,14 @@ TEST(TemplateEngineTests, ThrowsForUnclosedPlaceholder)
 
 TEST(TemplateEngineTests, LauncherTemplateIncludesHeaderAndCallsRun)
 {
-    const TemplateEngine::Values values{{"Namespace", "C02Exercise013"},
-                                        {"ClassName", "ClsC02Exercise013"}};
+    const TemplateEngine::Values values{
+        {"HeaderInclude", "Course02/C02Exercise013/C02Exercise013.hpp"},
+        {"Namespace", "C02Exercise013"},
+        {"ClassName", "ClsC02Exercise013"}};
     const std::string text = TemplateEngine::render(Templates::kLauncherSource, values);
 
-    EXPECT_NE(text.find("#include \"C02Exercise013.hpp\""), std::string::npos);
+    EXPECT_NE(text.find("#include \"Course02/C02Exercise013/C02Exercise013.hpp\""),
+              std::string::npos);
     EXPECT_NE(text.find("int main()"), std::string::npos);
     EXPECT_NE(text.find("C02Exercise013::ClsC02Exercise013::Run();"), std::string::npos);
     EXPECT_EQ(text.find("{{"), std::string::npos);
@@ -81,7 +84,16 @@ TEST(TemplateEngineTests, LauncherTemplateIncludesHeaderAndCallsRun)
 
 TEST(TemplateEngineTests, LauncherTemplateNeedsNoNumber)
 {
+    const TemplateEngine::Values values{
+        {"HeaderInclude", "Course01/C01Exercise001/C01Exercise001.hpp"},
+        {"Namespace", "C01Exercise001"},
+        {"ClassName", "ClsC01Exercise001"}};
+    EXPECT_NO_THROW(TemplateEngine::render(Templates::kLauncherSource, values));
+}
+
+TEST(TemplateEngineTests, LauncherTemplateNeedsTheHeaderInclude)
+{
     const TemplateEngine::Values values{{"Namespace", "C01Exercise001"},
                                         {"ClassName", "ClsC01Exercise001"}};
-    EXPECT_NO_THROW(TemplateEngine::render(Templates::kLauncherSource, values));
+    EXPECT_THROW(TemplateEngine::render(Templates::kLauncherSource, values), StorageError);
 }
