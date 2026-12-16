@@ -36,7 +36,7 @@ class ExerciseService
     /// @brief Adds a new exercise to a course.
     ///
     /// The new exercise gets the first free number. The source files are generated
-    /// first, then the data is stored. If storing fails, the new files are removed again.
+    /// first, then the data is stored. If storing fails, the new exercise folder is removed again.
     /// @param courseId The course number.
     /// @param name Exercise name (checked by NameValidator).
     /// @param description Short description.
@@ -45,7 +45,7 @@ class ExerciseService
     /// @throws InvalidExerciseNameError if the name is not allowed or the course is full.
     /// @throws CourseNotFoundError if the course does not exist.
     /// @throws DuplicateExerciseError if the course already has an exercise with this name.
-    /// @throws WorkspaceError if a source file for this number already exists.
+    /// @throws WorkspaceError if the exercise folder for this number already exists.
     /// @throws StorageError if the data or a source file cannot be read or written.
     int addExercise(int courseId, const std::string& name, const std::string& description,
                     const std::string& fullDescription);
@@ -67,7 +67,7 @@ class ExerciseService
     void updateExercise(int courseId, int exerciseNumber, const std::string& name,
                         const std::string& description, const std::string& fullDescription);
 
-    /// @brief Permanently deletes an exercise: its stored data and its source files.
+    /// @brief Permanently deletes an exercise: its stored data and its whole folder.
     ///
     /// The number of the deleted exercise becomes free again. There is no undo,
     /// so the workspace Git repository is the only safety net.
@@ -76,7 +76,8 @@ class ExerciseService
     /// @param exerciseNumber The number of the exercise to delete.
     /// @throws CourseNotFoundError if the course does not exist.
     /// @throws ExerciseNotFoundError if the course has no exercise with this number.
-    /// @throws WorkspaceError if a file path is outside the workspace or a file cannot be removed.
+    /// @throws WorkspaceError if the folder path is outside the workspace or the folder cannot be
+    /// removed.
     /// @throws StorageError if the data cannot be read or written.
     void deleteExercise(int courseId, int exerciseNumber);
 
