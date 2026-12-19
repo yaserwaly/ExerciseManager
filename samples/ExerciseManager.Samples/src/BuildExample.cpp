@@ -109,7 +109,7 @@ SampleResult runBuildExample(std::ostream& out)
     constexpr int kCourse = 1;
     constexpr int kNumber = 1;
     const fs::path sourceFile =
-        workspace.courseDir(kCourse) / FileNaming::sourceFileName(kCourse, kNumber);
+        workspace.exerciseDir(kCourse, kNumber) / FileNaming::sourceFileName(kCourse, kNumber);
     const fs::path exeFile = workspace.buildDir() / "exercise.exe";
 
     out << "Step 1: add a course and an exercise. The generated code is ready to build.\n";
