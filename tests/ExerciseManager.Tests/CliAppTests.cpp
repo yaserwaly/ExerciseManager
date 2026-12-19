@@ -869,8 +869,9 @@ TEST_F(CliAppTests, AddExerciseCreatesTheExerciseAndItsFiles)
     EXPECT_EQ(exercises[0].name, "adder");
     EXPECT_EQ(exercises[0].description, "Adds");
     EXPECT_EQ(exercises[0].fullDescription, "Adds numbers");
-    EXPECT_TRUE(fs::is_regular_file(m_workspace->courseDir(1) / FileNaming::headerFileName(1, 1)));
-    EXPECT_TRUE(fs::is_regular_file(m_workspace->courseDir(1) / FileNaming::sourceFileName(1, 1)));
+    EXPECT_TRUE(fs::is_regular_file(m_workspace->exerciseDir(1, 1) / FileNaming::headerFileName(1, 1)));
+    EXPECT_TRUE(
+        fs::is_regular_file(m_workspace->exerciseDir(1, 1) / FileNaming::sourceFileName(1, 1)));
     EXPECT_TRUE(contains(console.output(), "Exercise created successfully. Name: adder\n"));
     // The course screen shows the new exercise right away.
     EXPECT_TRUE(contains(console.output(), "[1] adder -- Adds\n"));
@@ -968,8 +969,8 @@ TEST_F(CliAppTests, DeleteExerciseRemovesTheExerciseAndItsFiles)
     EXPECT_EQ(runApp(console), 0);
 
     EXPECT_TRUE(m_repository->load(1).exercises.empty());
-    EXPECT_FALSE(fs::exists(m_workspace->courseDir(1) / FileNaming::headerFileName(1, 1)));
-    EXPECT_FALSE(fs::exists(m_workspace->courseDir(1) / FileNaming::sourceFileName(1, 1)));
+    EXPECT_FALSE(fs::exists(m_workspace->exerciseDir(1, 1) / FileNaming::headerFileName(1, 1)));
+    EXPECT_FALSE(fs::exists(m_workspace->exerciseDir(1, 1) / FileNaming::sourceFileName(1, 1)));
     EXPECT_TRUE(contains(console.output(), "Exercise deleted successfully. Name: adder\n"));
 }
 
@@ -991,8 +992,8 @@ TEST_F(CliAppTests, DeleteExerciseUsesTheRealExerciseNumberNotThePosition)
     ASSERT_EQ(exercises.size(), 1u);
     EXPECT_EQ(exercises[0].name, "b");
     EXPECT_EQ(exercises[0].number, 2);
-    EXPECT_TRUE(fs::exists(m_workspace->courseDir(1) / FileNaming::headerFileName(1, 2)));
-    EXPECT_FALSE(fs::exists(m_workspace->courseDir(1) / FileNaming::headerFileName(1, 4)));
+    EXPECT_TRUE(fs::exists(m_workspace->exerciseDir(1, 2) / FileNaming::headerFileName(1, 2)));
+    EXPECT_FALSE(fs::exists(m_workspace->exerciseDir(1, 4) / FileNaming::headerFileName(1, 4)));
     EXPECT_TRUE(contains(console.output(), "Exercise deleted successfully. Name: d\n"));
 }
 
@@ -1005,7 +1006,7 @@ TEST_F(CliAppTests, DeleteExerciseCancelledKeepsTheExerciseAndItsFiles)
     EXPECT_EQ(runApp(console), 0);
 
     EXPECT_EQ(m_repository->load(1).exercises.size(), 1u);
-    EXPECT_TRUE(fs::exists(m_workspace->courseDir(1) / FileNaming::headerFileName(1, 1)));
+    EXPECT_TRUE(fs::exists(m_workspace->exerciseDir(1, 1) / FileNaming::headerFileName(1, 1)));
     EXPECT_TRUE(contains(console.output(), "Deletion cancelled.\n"));
 }
 
@@ -1040,10 +1041,15 @@ TEST_F(CliAppTests, DeleteExerciseShowsTheRealClassNameAndFilePathsBeforeAsking)
     EXPECT_TRUE(contains(console.output(), "Class           : ClsC01Exercise002\n"));
     EXPECT_TRUE(contains(
         console.output(),
-        "Header          : " + (courseDir / FileNaming::headerFileName(1, 2)).string() + "\n"));
+        "Folder          : " + m_workspace->exerciseDir(1, 2).string() + "\n"));
     EXPECT_TRUE(contains(
         console.output(),
-        "Source          : " + (courseDir / FileNaming::sourceFileName(1, 2)).string() + "\n"));
+        "Header          : " + (m_workspace->exerciseDir(1, 2) / FileNaming::headerFileName(1, 2)).string() +
+            "\n"));
+    EXPECT_TRUE(contains(
+        console.output(),
+        "Source          : " + (m_workspace->exerciseDir(1, 2) / FileNaming::sourceFileName(1, 2)).string() +
+            "\n"));
     EXPECT_TRUE(contains(console.output(), "(y/n): "));
 }
 
@@ -1360,9 +1366,9 @@ TEST_F(CliAppTests, MoveExerciseKeepsNumbersFilesAndTheDefaultExercise)
     for (int number = 1; number <= 3; ++number)
     {
         EXPECT_TRUE(
-            fs::is_regular_file(m_workspace->courseDir(1) / FileNaming::headerFileName(1, number)));
+            fs::is_regular_file(m_workspace->exerciseDir(1, number) / FileNaming::headerFileName(1, number)));
         EXPECT_TRUE(
-            fs::is_regular_file(m_workspace->courseDir(1) / FileNaming::sourceFileName(1, number)));
+            fs::is_regular_file(m_workspace->exerciseDir(1, number) / FileNaming::sourceFileName(1, number)));
     }
     EXPECT_EQ(m_defaults->loadDefaultExercise(1), 3);
 }
@@ -1541,6 +1547,18 @@ TEST_F(CliAppTests, OpenExerciseRunsNothingWhenTheInputEndsAtTheQuestion)
     EXPECT_EQ(runApp(console), 0);
 
     EXPECT_TRUE(m_runner.calls.empty());
+}
+
+TEST_F(CliAppTests, OpenExerciseShowsTheExerciseFolder)
+{
+    m_courses->addCourse("first", "a", "b");
+    m_exercises->addExercise(1, "adder", "Adds", "full");
+    FakeConsole console{"1", "1", "1", "1", "n", "7", "7"};
+
+    runApp(console);
+
+    EXPECT_TRUE(contains(console.output(),
+                         "Folder          : " + m_workspace->exerciseDir(1, 1).string() + "\n"));
 }
 
 // ---------- set default exercise ----------
@@ -2074,8 +2092,8 @@ TEST_F(CliAppTests, CancelWhenDeletingAnExerciseKeepsItAndItsFiles)
     EXPECT_EQ(runApp(console), 0);
 
     EXPECT_EQ(m_repository->load(1).exercises.size(), 1u);
-    EXPECT_TRUE(fs::exists(m_workspace->courseDir(1) / FileNaming::headerFileName(1, 1)));
-    EXPECT_TRUE(fs::exists(m_workspace->courseDir(1) / FileNaming::sourceFileName(1, 1)));
+    EXPECT_TRUE(fs::exists(m_workspace->exerciseDir(1, 1) / FileNaming::headerFileName(1, 1)));
+    EXPECT_TRUE(fs::exists(m_workspace->exerciseDir(1, 1) / FileNaming::sourceFileName(1, 1)));
     EXPECT_FALSE(contains(console.output(), "(y/n): "));
     EXPECT_EQ(countOccurrences(console.output(), "Press Enter to continue..."), 0);
 }
@@ -2183,8 +2201,8 @@ TEST_F(CliAppTests, CancelWhenAddingAnExerciseAtTheShortDescriptionAddsNothing)
     EXPECT_EQ(runApp(console), 0);
 
     EXPECT_TRUE(m_repository->load(1).exercises.empty());
-    EXPECT_FALSE(fs::exists(m_workspace->courseDir(1) / FileNaming::headerFileName(1, 1)));
-    EXPECT_FALSE(fs::exists(m_workspace->courseDir(1) / FileNaming::sourceFileName(1, 1)));
+    EXPECT_FALSE(fs::exists(m_workspace->exerciseDir(1, 1) / FileNaming::headerFileName(1, 1)));
+    EXPECT_FALSE(fs::exists(m_workspace->exerciseDir(1, 1) / FileNaming::sourceFileName(1, 1)));
     EXPECT_EQ(countOccurrences(console.output(), "Press Enter to continue..."), 0);
 }
 
@@ -2196,8 +2214,8 @@ TEST_F(CliAppTests, CancelWhenAddingAnExerciseAtTheFullDescriptionAddsNothingAnd
     EXPECT_EQ(runApp(console), 0);
 
     EXPECT_TRUE(m_repository->load(1).exercises.empty());
-    EXPECT_FALSE(fs::exists(m_workspace->courseDir(1) / FileNaming::headerFileName(1, 1)));
-    EXPECT_FALSE(fs::exists(m_workspace->courseDir(1) / FileNaming::sourceFileName(1, 1)));
+    EXPECT_FALSE(fs::exists(m_workspace->exerciseDir(1, 1) / FileNaming::headerFileName(1, 1)));
+    EXPECT_FALSE(fs::exists(m_workspace->exerciseDir(1, 1) / FileNaming::sourceFileName(1, 1)));
     EXPECT_EQ(countOccurrences(console.output(), "Press Enter to continue..."), 0);
 }
 
@@ -2527,7 +2545,7 @@ TEST_F(CliAppTests, ThePickQuestionsAreTheOnlyQuestionsWithTheCancelHintForNow)
     EXPECT_TRUE(contains(console.output(), "Choose option [1-7]: "));
     EXPECT_TRUE(contains(console.output(), "Choose option [1-8]: "));
     EXPECT_TRUE(contains(console.output(),
-                         "Delete this exercise and its files? This cannot be undone. (y/n): "));
+                         "Delete this exercise and its folder? This cannot be undone. (y/n): "));
 }
 
 // ---------- cancel notice on the operation screens ----------

@@ -531,16 +531,17 @@ std::optional<std::size_t> CliApp::pickExercise(const Course& course)
 
 void CliApp::showExerciseInfo(int courseId, const Exercise& exercise)
 {
-    const std::filesystem::path courseDir = m_workspace.courseDir(courseId);
+    const std::filesystem::path exerciseDir = m_workspace.exerciseDir(courseId, exercise.number);
     const std::filesystem::path header =
-        courseDir / FileNaming::headerFileName(courseId, exercise.number);
+        exerciseDir / FileNaming::headerFileName(courseId, exercise.number);
     const std::filesystem::path source =
-        courseDir / FileNaming::sourceFileName(courseId, exercise.number);
+        exerciseDir / FileNaming::sourceFileName(courseId, exercise.number);
 
     m_console.writeLine("Name            : " + exercise.name);
     m_console.writeLine("Description     : " + exercise.description);
     m_console.writeLine("Full description: " + exercise.fullDescription);
     m_console.writeLine("Class           : " + FileNaming::className(courseId, exercise.number));
+    m_console.writeLine("Folder          : " + exerciseDir.string());
     m_console.writeLine("Header          : " + header.string());
     m_console.writeLine("Source          : " + source.string());
     m_console.writeLine(kLine);
@@ -562,7 +563,7 @@ void CliApp::deleteExercise(const Course& course)
     showExerciseInfo(course.id, exercise);
 
     const std::optional<bool> confirmed = ConsoleUtils::askYesNo(
-        m_console, "Delete this exercise and its files? This cannot be undone.");
+        m_console, "Delete this exercise and its folder? This cannot be undone.");
     if (!confirmed.has_value())
     {
         return;
