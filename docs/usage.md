@@ -60,12 +60,12 @@ Choose option [1-8]:
 
 The numbers in a list are **positions** (1 to N). They are not the course or exercise
 numbers used in file names. The exercise screen and the course screen show the real class
-name, folder and files.
+name, folder and files of the exercise.
 
 ## Add, update and delete
 
 **Add** asks for a name, a short description and a full description. Adding an exercise
-also creates its `.hpp` and `.cpp` files. The rules for names are listed in
+also creates its own folder with the `.hpp` and `.cpp` files. The rules for names are listed in
 [architecture.md](architecture.md#safety).
 
 **Update** shows the current value of each field. Press Enter to keep it:
@@ -78,7 +78,7 @@ Course name [C++ Basics]:
 
 Renaming does not change any file.
 
-**Delete** shows the item and asks `(y/n)`. Answering `y` removes the data and the files
+**Delete** shows the item and asks `(y/n)`. Answering `y` removes the data and the folder
 permanently. Deleting a course removes all its exercises.
 
 ## Move
@@ -114,7 +114,7 @@ Short description: /c
 
 ## Run an exercise
 
-Edit the `.cpp` file of the exercise in your editor and save it. Then choose **Open
+Edit the `.cpp` file in the exercise folder in your editor and save it. Then choose **Open
 exercise**:
 
 ```text
@@ -125,8 +125,9 @@ Name            : swapper
 Description     : Swaps two values
 Full description: Swap a and b
 Class           : ClsC01Exercise002
-Header          : C:\Projects\my-exercises\Courses\Course01\C01Exercise002.hpp
-Source          : C:\Projects\my-exercises\Courses\Course01\C01Exercise002.cpp
+Folder          : C:\Projects\my-exercises\Courses\Course01\C01Exercise002
+Header          : C:\Projects\my-exercises\Courses\Course01\C01Exercise002\C01Exercise002.hpp
+Source          : C:\Projects\my-exercises\Courses\Course01\C01Exercise002\C01Exercise002.cpp
 ========================================
 Run the exercise? (y/n): y
 Building the exercise...
@@ -175,7 +176,7 @@ Errors are shown as `Error: <message>`.
 | `Exercise name contains a forbidden character.` | Choose another name. Course names get the same message |
 | `A course with this name already exists.` | Choose another name |
 | `An exercise with this name already exists.` | Choose another name |
-| `An exercise file already exists.` | A file for the next free number is already in the course folder. Move it away |
+| `An exercise folder already exists.` | A folder for the next free number is already in the course folder. Move it away |
 | `Visual Studio with the C++ tools was not found.` | Install the **Desktop development with C++** workload |
 | `Build failed:` | Read the compiler output below it and fix your code or a file in `shared` |
 | `Data file is not valid JSON.` | Restore the file from your workspace Git repository |
