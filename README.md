@@ -11,7 +11,7 @@ number of exercises.
 - Courses and exercises: add, update, move and delete, each with a name, a short
   description and a full description.
 - Automatic numbering: a new item takes the first free number.
-- Generated code: adding an exercise creates its `.hpp` and `.cpp` files, ready to edit.
+- Generated code: adding an exercise creates its own folder with the `.hpp` and `.cpp` files, ready to edit.
 - Build and run on demand: only the chosen exercise is compiled, together with your shared
   code, and it runs on the same console.
 - A default course that opens at start, and a default exercise for each course.
