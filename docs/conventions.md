@@ -26,8 +26,8 @@ Public fields of plain data structs have no prefix (`Course::id`).
   precompiled headers.
 - Add new source files with Visual Studio, so the project and filter files are updated.
 
-Generated exercise files in the workspace are different: they use `.hpp` and `.cpp`, and
-their names come from `FileNaming`.
+Generated exercise files in the workspace are different: they use `.hpp` and `.cpp`, they
+live in one folder per exercise, and their names come from `FileNaming`.
 
 ## Formatting
 

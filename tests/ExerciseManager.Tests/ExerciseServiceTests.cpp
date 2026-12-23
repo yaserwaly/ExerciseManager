@@ -143,17 +143,19 @@ class ExerciseServiceFixture : public ::testing::Test
 
     fs::path headerPath(int courseId, int number) const
     {
-        return m_workspace->courseDir(courseId) / FileNaming::headerFileName(courseId, number);
+        return m_workspace->exerciseDir(courseId, number) /
+               FileNaming::headerFileName(courseId, number);
     }
 
     fs::path sourcePath(int courseId, int number) const
     {
-        return m_workspace->courseDir(courseId) / FileNaming::sourceFileName(courseId, number);
+        return m_workspace->exerciseDir(courseId, number) /
+               FileNaming::sourceFileName(courseId, number);
     }
 
     void createFiles(int courseId, int number) const
     {
-        fs::create_directories(m_workspace->courseDir(courseId));
+        fs::create_directories(m_workspace->exerciseDir(courseId, number));
         std::ofstream(headerPath(courseId, number)) << "// header";
         std::ofstream(sourcePath(courseId, number)) << "// source";
     }
@@ -340,6 +342,39 @@ TEST_F(ExerciseServiceFixture, DeleteExerciseWorksWhenFilesDoNotExist)
     EXPECT_TRUE(m_repository.load(1).exercises.empty());
 }
 
+TEST_F(ExerciseServiceFixture, DeleteExerciseRemovesTheWholeFolderIncludingUserFiles)
+{
+    m_repository.save(makeCourseWithNumbers({}));
+    m_service->addExercise(1, "adder", "", "");
+    std::ofstream(m_workspace->exerciseDir(1, 1) / "helper.hpp") << "// mine";
+    fs::create_directories(m_workspace->exerciseDir(1, 1) / "sub");
+
+    m_service->deleteExercise(1, 1);
+
+    EXPECT_FALSE(fs::exists(m_workspace->exerciseDir(1, 1)));
+}
+
+TEST_F(ExerciseServiceFixture, DeleteExerciseKeepsTheFoldersOfOtherExercises)
+{
+    m_repository.save(makeCourseWithNumbers({}));
+    m_service->addExercise(1, "adder", "", "");
+    m_service->addExercise(1, "sum", "", "");
+
+    m_service->deleteExercise(1, 1);
+
+    EXPECT_TRUE(fs::is_directory(m_workspace->exerciseDir(1, 2)));
+}
+
+TEST_F(ExerciseServiceFixture, AddExerciseRemovesTheNewFolderWhenSavingFails)
+{
+    m_repository.save(makeCourseWithNumbers({}));
+    m_repository.setFailOnSave(true);
+
+    EXPECT_THROW(m_service->addExercise(1, "adder", "", ""), StorageError);
+
+    EXPECT_FALSE(fs::exists(m_workspace->exerciseDir(1, 1)));
+}
+
 TEST_F(ExerciseServiceFixture, DeleteExerciseKeepsOtherExercisesAndFiles)
 {
     m_repository.save(makeCourseWithNumbers({}));
@@ -438,7 +473,7 @@ TEST_F(ExerciseServiceFixture, AddExerciseGeneratesFilesForTheNewNumber)
     EXPECT_TRUE(fs::is_regular_file(sourcePath(1, 2)));
 }
 
-TEST_F(ExerciseServiceFixture, AddExerciseKeepsExistingFileAndDataWhenFileExists)
+TEST_F(ExerciseServiceFixture, AddExerciseKeepsExistingFolderAndDataWhenFolderExists)
 {
     m_repository.save(makeCourseWithNumbers({}));
     createFiles(1, 1);

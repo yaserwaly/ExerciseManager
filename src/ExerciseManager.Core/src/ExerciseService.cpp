@@ -76,11 +76,10 @@ int ExerciseService::addExercise(int courseId, const std::string& name,
     }
     catch (...)
     {
-        // Do not leave files of an exercise that was never stored.
-        const std::filesystem::path courseDir = m_workspace.courseDir(courseId);
+        // Do not leave the folder of an exercise that was never stored. The generator
+        // refuses an existing folder, so this folder was created by this call.
         std::error_code ignored;
-        std::filesystem::remove(courseDir / FileNaming::headerFileName(courseId, number), ignored);
-        std::filesystem::remove(courseDir / FileNaming::sourceFileName(courseId, number), ignored);
+        std::filesystem::remove_all(m_workspace.exerciseDir(courseId, number), ignored);
         throw;
     }
     return number;
@@ -128,12 +127,9 @@ void ExerciseService::deleteExercise(int courseId, int exerciseNumber)
         throw ExerciseNotFoundError("Exercise does not exist in this course.");
     }
 
-    // Check both paths before changing anything.
-    const std::filesystem::path courseDir = m_workspace.courseDir(courseId);
-    const std::filesystem::path headerFile = m_workspace.guard().ensureInside(
-        courseDir / FileNaming::headerFileName(courseId, exerciseNumber));
-    const std::filesystem::path sourceFile = m_workspace.guard().ensureInside(
-        courseDir / FileNaming::sourceFileName(courseId, exerciseNumber));
+    // Check the path before changing anything.
+    const std::filesystem::path exerciseDir =
+        m_workspace.guard().ensureInside(m_workspace.exerciseDir(courseId, exerciseNumber));
 
     // Data first: a leftover file is better than a listed exercise without files.
     course.exercises.erase(target);
@@ -155,14 +151,13 @@ void ExerciseService::deleteExercise(int courseId, int exerciseNumber)
         m_defaults.clearDefaultExercise(courseId);
     }
 
-    for (const std::filesystem::path& file : {headerFile, sourceFile})
+    // The whole folder goes, including any file the user added. A missing folder is not an
+    // error.
+    std::error_code error;
+    std::filesystem::remove_all(exerciseDir, error);
+    if (error)
     {
-        std::error_code error;
-        std::filesystem::remove(file, error); // a missing file is not an error
-        if (error)
-        {
-            throw WorkspaceError("Could not delete an exercise file.");
-        }
+        throw WorkspaceError("Could not delete the exercise folder.");
     }
 }
 

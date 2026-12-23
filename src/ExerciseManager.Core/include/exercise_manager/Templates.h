@@ -45,8 +45,9 @@ namespace {{Namespace}} {
     ///
     /// It only includes the exercise header and calls `Run()`. The file is generated
     /// for every run, written into the build folder and never committed.
-    /// Placeholders: `{{Namespace}}` and `{{ClassName}}`.
-    static constexpr std::string_view kLauncherSource = R"(#include "{{Namespace}}.hpp"
+    /// Placeholders: `{{HeaderInclude}}`, `{{Namespace}}` and `{{ClassName}}`.
+    /// `{{HeaderInclude}}` is the header path relative to the `Courses` folder.
+    static constexpr std::string_view kLauncherSource = R"(#include "{{HeaderInclude}}"
 
 int main()
 {

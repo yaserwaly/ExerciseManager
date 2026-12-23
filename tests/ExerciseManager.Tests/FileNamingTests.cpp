@@ -38,6 +38,37 @@ TEST(FileNamingTests, BuildsClassName)
     EXPECT_EQ(FileNaming::className(10, 100), "ClsC10Exercise100");
 }
 
+TEST(FileNamingTests, BuildsExerciseFolderName)
+{
+    EXPECT_EQ(FileNaming::exerciseFolderName(1, 1), "C01Exercise001");
+    EXPECT_EQ(FileNaming::exerciseFolderName(10, 100), "C10Exercise100");
+}
+
+TEST(FileNamingTests, ExerciseFolderNameIsTheBaseName)
+{
+    EXPECT_EQ(FileNaming::exerciseFolderName(2, 13), FileNaming::baseName(2, 13));
+}
+
+TEST(FileNamingTests, BuildsExerciseIncludePathWithForwardSlashes)
+{
+    EXPECT_EQ(FileNaming::exerciseIncludePath(1, 1), "Course01/C01Exercise001/C01Exercise001.hpp");
+    EXPECT_EQ(FileNaming::exerciseIncludePath(10, 100),
+              "Course10/C10Exercise100/C10Exercise100.hpp");
+    EXPECT_EQ(FileNaming::exerciseIncludePath(1, 1).find('\\'), std::string::npos);
+}
+
+TEST(FileNamingTests, RejectsExerciseFolderAndIncludePathOutOfRange)
+{
+    EXPECT_THROW(FileNaming::exerciseFolderName(0, 1), InvalidExerciseNameError);
+    EXPECT_THROW(FileNaming::exerciseFolderName(1, 0), InvalidExerciseNameError);
+    EXPECT_THROW(FileNaming::exerciseFolderName(1, FileNaming::kMaxExerciseNumber + 1),
+                 InvalidExerciseNameError);
+    EXPECT_THROW(FileNaming::exerciseIncludePath(0, 1), InvalidExerciseNameError);
+    EXPECT_THROW(FileNaming::exerciseIncludePath(FileNaming::kMaxCourseId + 1, 1),
+                 InvalidExerciseNameError);
+    EXPECT_THROW(FileNaming::exerciseIncludePath(1, 0), InvalidExerciseNameError);
+}
+
 TEST(FileNamingTests, RejectsCourseOutOfRange)
 {
     EXPECT_THROW(FileNaming::courseFolderName(0), InvalidExerciseNameError);

@@ -81,20 +81,36 @@ std::string runAndCaptureWithExitCode(const std::string& command, int& exitCode)
     return result;
 }
 
-// All .cpp files directly inside the shared folder (empty if the folder is missing).
-std::vector<fs::path> sharedSources(const fs::path& sharedDir)
+// All .cpp files inside a folder, including its sub-folders (empty if the folder is missing).
+std::vector<fs::path> sourcesIn(const fs::path& folder, bool recursive)
 {
     std::vector<fs::path> sources;
     std::error_code error;
-    if (!fs::is_directory(sharedDir, error))
+    if (!fs::is_directory(folder, error))
     {
         return sources;
     }
-    for (const fs::directory_entry& entry : fs::directory_iterator(sharedDir, error))
+
+    const auto collect = [&sources](const fs::directory_entry& entry)
     {
         if (entry.is_regular_file() && entry.path().extension() == ".cpp")
         {
             sources.push_back(entry.path());
+        }
+    };
+
+    if (recursive)
+    {
+        for (const fs::directory_entry& entry : fs::recursive_directory_iterator(folder, error))
+        {
+            collect(entry);
+        }
+    }
+    else
+    {
+        for (const fs::directory_entry& entry : fs::directory_iterator(folder, error))
+        {
+            collect(entry);
         }
     }
     std::sort(sources.begin(), sources.end());
@@ -164,11 +180,12 @@ fs::path MsvcBuildRunner::findVcvarsall()
 BuildResult MsvcBuildRunner::buildAndRun(int courseId, int exerciseNumber)
 {
     // These throw InvalidExerciseNameError for numbers out of range.
-    const fs::path courseDir = m_workspace.courseDir(courseId);
+    const fs::path exerciseDir =
+        m_workspace.guard().ensureInside(m_workspace.exerciseDir(courseId, exerciseNumber));
     const std::string baseName = FileNaming::baseName(courseId, exerciseNumber);
 
     const fs::path sourceFile = m_workspace.guard().ensureInside(
-        courseDir / FileNaming::sourceFileName(courseId, exerciseNumber));
+        exerciseDir / FileNaming::sourceFileName(courseId, exerciseNumber));
     std::error_code error;
     if (!fs::is_regular_file(sourceFile, error))
     {
@@ -186,7 +203,9 @@ BuildResult MsvcBuildRunner::buildAndRun(int courseId, int exerciseNumber)
     const fs::path exeFile = buildDir / "exercise.exe";
 
     const TemplateEngine::Values values{
-        {"Namespace", baseName}, {"ClassName", FileNaming::className(courseId, exerciseNumber)}};
+        {"HeaderInclude", FileNaming::exerciseIncludePath(courseId, exerciseNumber)},
+        {"Namespace", baseName},
+        {"ClassName", FileNaming::className(courseId, exerciseNumber)}};
     writeLauncher(launcherFile, TemplateEngine::render(Templates::kLauncherSource, values));
 
     // A stale exe must never be run if the build fails.
@@ -196,10 +215,14 @@ BuildResult MsvcBuildRunner::buildAndRun(int courseId, int exerciseNumber)
 
     std::string inner = "cd /d " + quoted(buildDir) + " && ";
     inner += quoted(vcvarsall) + " x64 >nul && cl /nologo /std:c++20 /EHsc";
-    inner += " /I" + quoted(courseDir) + " /I" + quoted(m_workspace.sharedDir());
+    inner += " /I" + quoted(m_workspace.coursesDir()) + " /I" + quoted(m_workspace.sharedDir());
     inner += " /Fe:" + quoted(exeFile);
-    inner += " " + quoted(launcherFile) + " " + quoted(sourceFile);
-    for (const fs::path& shared : sharedSources(m_workspace.sharedDir()))
+    inner += " " + quoted(launcherFile);
+    for (const fs::path& source : sourcesIn(exerciseDir, true))
+    {
+        inner += " " + quoted(source);
+    }
+    for (const fs::path& shared : sourcesIn(m_workspace.sharedDir(), false))
     {
         inner += " " + quoted(shared);
     }

@@ -49,7 +49,8 @@ class MsvcBuildRunnerTests : public ::testing::Test
 
     fs::path sourcePath(int courseId, int number) const
     {
-        return m_workspace->courseDir(courseId) / FileNaming::sourceFileName(courseId, number);
+        return m_workspace->exerciseDir(courseId, number) /
+               FileNaming::sourceFileName(courseId, number);
     }
 
     fs::path m_root;
@@ -73,6 +74,22 @@ TEST_F(MsvcBuildRunnerTests, BuildAndRunReturnsExitCodeOfExercise)
 
     EXPECT_EQ(result.exitCode, 0);
     EXPECT_TRUE(fs::is_regular_file(m_workspace->buildDir() / "exercise.exe"));
+}
+
+TEST_F(MsvcBuildRunnerTests, BuildAndRunCompilesEveryCppInTheExerciseFolder)
+{
+    CodeGenerator(*m_workspace).generateExerciseFiles(1, 1);
+    const fs::path folder = m_workspace->exerciseDir(1, 1);
+    fs::create_directories(folder / "sub");
+    std::ofstream(folder / "helper.hpp") << "#pragma once\nint helperValue();\n";
+    std::ofstream(folder / "sub" / "helper.cpp")
+        << "#include \"../helper.hpp\"\nint helperValue() { return 7; }\n";
+    std::ofstream(sourcePath(1, 1), std::ios::app)
+        << "\n#include \"helper.hpp\"\nstatic int used = helperValue();\n";
+
+    const BuildResult result = m_runner->buildAndRun(1, 1);
+
+    EXPECT_EQ(result.exitCode, 0);
 }
 
 TEST_F(MsvcBuildRunnerTests, BuildAndRunThrowsBuildErrorWithCompilerOutputWhenBuildFails)

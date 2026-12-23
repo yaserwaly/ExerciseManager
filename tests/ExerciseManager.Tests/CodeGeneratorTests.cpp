@@ -19,6 +19,7 @@ using exercise_manager::FileNaming;
 using exercise_manager::InvalidExerciseNameError;
 using exercise_manager::Workspace;
 using exercise_manager::WorkspaceError;
+using exercise_manager::ExerciseManagerError;
 
 namespace
 {
@@ -46,12 +47,14 @@ class CodeGeneratorTests : public ::testing::Test
 
     fs::path headerPath(int courseId, int number) const
     {
-        return m_workspace->courseDir(courseId) / FileNaming::headerFileName(courseId, number);
+        return m_workspace->exerciseDir(courseId, number) /
+               FileNaming::headerFileName(courseId, number);
     }
 
     fs::path sourcePath(int courseId, int number) const
     {
-        return m_workspace->courseDir(courseId) / FileNaming::sourceFileName(courseId, number);
+        return m_workspace->exerciseDir(courseId, number) /
+               FileNaming::sourceFileName(courseId, number);
     }
 
     static std::string readFile(const fs::path& file)
@@ -126,7 +129,7 @@ TEST_F(CodeGeneratorTests, GeneratedFilesHaveNoLeftoverPlaceholders)
     EXPECT_FALSE(contains(readFile(sourcePath(1, 1)), "{{"));
 }
 
-TEST_F(CodeGeneratorTests, ThrowsWhenHeaderAlreadyExistsAndKeepsIt)
+TEST_F(CodeGeneratorTests, ThrowsWhenExerciseFolderAlreadyExistsAndKeepsHeader)
 {
     writeFile(headerPath(1, 1), "my own code");
 
@@ -135,7 +138,7 @@ TEST_F(CodeGeneratorTests, ThrowsWhenHeaderAlreadyExistsAndKeepsIt)
     EXPECT_FALSE(fs::exists(sourcePath(1, 1)));
 }
 
-TEST_F(CodeGeneratorTests, ThrowsWhenSourceAlreadyExistsAndKeepsIt)
+TEST_F(CodeGeneratorTests, ThrowsWhenExerciseFolderAlreadyExistsAndKeepsSource)
 {
     writeFile(sourcePath(1, 1), "my own code");
 
@@ -154,6 +157,42 @@ TEST_F(CodeGeneratorTests, DoesNotTouchOtherExercises)
     EXPECT_EQ(readFile(headerPath(1, 1)), firstHeader);
     EXPECT_TRUE(fs::is_regular_file(headerPath(1, 2)));
     EXPECT_TRUE(fs::is_regular_file(sourcePath(1, 2)));
+}
+
+TEST_F(CodeGeneratorTests, CreatesAFolderForTheExercise)
+{
+    m_generator->generateExerciseFiles(1, 1);
+
+    EXPECT_TRUE(fs::is_directory(m_workspace->exerciseDir(1, 1)));
+    EXPECT_EQ(headerPath(1, 1).parent_path(), m_workspace->exerciseDir(1, 1));
+    EXPECT_EQ(sourcePath(1, 1).parent_path(), m_workspace->exerciseDir(1, 1));
+    EXPECT_FALSE(fs::exists(m_workspace->courseDir(1) / FileNaming::headerFileName(1, 1)));
+}
+
+TEST_F(CodeGeneratorTests, ThrowsWhenTheExerciseFolderExistsEvenIfEmpty)
+{
+    fs::create_directories(m_workspace->exerciseDir(1, 1));
+
+    EXPECT_THROW(m_generator->generateExerciseFiles(1, 1), WorkspaceError);
+    EXPECT_FALSE(fs::exists(headerPath(1, 1)));
+    EXPECT_FALSE(fs::exists(sourcePath(1, 1)));
+}
+
+TEST_F(CodeGeneratorTests, KeepsOtherFilesInTheExerciseFolderWhenItRefuses)
+{
+    writeFile(m_workspace->exerciseDir(1, 1) / "notes.txt", "my notes");
+
+    EXPECT_THROW(m_generator->generateExerciseFiles(1, 1), WorkspaceError);
+    EXPECT_EQ(readFile(m_workspace->exerciseDir(1, 1) / "notes.txt"), "my notes");
+}
+
+TEST_F(CodeGeneratorTests, LeavesNothingWhenTheCourseFolderCannotBeCreated)
+{
+    fs::create_directories(m_workspace->coursesDir());
+    writeFile(m_workspace->courseDir(3), "i am a file, not a folder");
+
+    EXPECT_THROW(m_generator->generateExerciseFiles(3, 1), ExerciseManagerError);
+    EXPECT_FALSE(fs::exists(m_workspace->exerciseDir(3, 1)));
 }
 
 TEST_F(CodeGeneratorTests, RejectsCourseNumberOutOfRange)

@@ -97,6 +97,11 @@ fs::path Workspace::courseDir(int courseId) const
     return coursesDir() / FileNaming::courseFolderName(courseId);
 }
 
+fs::path Workspace::exerciseDir(int courseId, int exerciseNumber) const
+{
+    return courseDir(courseId) / FileNaming::exerciseFolderName(courseId, exerciseNumber);
+}
+
 fs::path Workspace::coursesFile() const
 {
     return coursesDir() / kCoursesFileName;

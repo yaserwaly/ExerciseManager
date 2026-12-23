@@ -7,6 +7,16 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Breaking:** each exercise now has its own folder: `Courses/Course01/C01Exercise001/` holds `C01Exercise001.hpp` and `C01Exercise001.cpp`. Workspaces made with 1.0.0 must be moved once; a PowerShell snippet is in `docs/workspace-setup.md`. There is no automatic move.
+- Deleting an exercise now deletes its whole folder, including any file you added to it. Adding an exercise is refused with `An exercise folder already exists.` if the folder is there, and the new folder is removed if saving fails.
+- Running an exercise compiles every `.cpp` file inside its folder (including sub-folders) together with the `.cpp` files of `shared`. The include folders are now `Courses` and `shared`, and the launcher includes the header by its path, for example `Course01/C01Exercise001/C01Exercise001.hpp`.
+- The exercise screen and the delete screen show a `Folder` line, and the delete question says "and its folder".
+
+### Added
+- `FileNaming::exerciseFolderName` and `FileNaming::exerciseIncludePath`, and `Workspace::exerciseDir`.
+- The `{{HeaderInclude}}` placeholder of the launcher template.
+
 ## [1.0.0] - 2026-12-10
 
 ### Added

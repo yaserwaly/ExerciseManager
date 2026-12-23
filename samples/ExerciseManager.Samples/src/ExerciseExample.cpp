@@ -80,16 +80,16 @@ SampleResult runExerciseExample(std::ostream& out)
     ExerciseService exercises(repository, workspace);
     SampleChecks checks(out);
 
-    const fs::path courseDir = [&]
-    {
-        const int courseId = courses.addCourse("C++ Basics", "Basics of C++", "Basics in full");
-        return workspace.courseDir(courseId);
-    }();
+    courses.addCourse("C++ Basics", "Basics of C++", "Basics in full");
     constexpr int kCourse = 1;
     const auto header = [&](int number)
-    { return courseDir / FileNaming::headerFileName(kCourse, number); };
+    {
+        return workspace.exerciseDir(kCourse, number) / FileNaming::headerFileName(kCourse, number);
+    };
     const auto source = [&](int number)
-    { return courseDir / FileNaming::sourceFileName(kCourse, number); };
+    {
+        return workspace.exerciseDir(kCourse, number) / FileNaming::sourceFileName(kCourse, number);
+    };
 
     out << "Step 1: add three exercises. Each one takes the first free number\n"
            "        and gets its own .hpp and .cpp files.\n";
@@ -177,10 +177,11 @@ SampleResult runExerciseExample(std::ostream& out)
 
     out << "\nStep 8: the Core never overwrites your own code.\n";
     {
+        fs::create_directories(workspace.exerciseDir(kCourse, 4));
         std::ofstream mine(header(4), std::ios::binary);
         mine << "// my own code";
     }
-    checks.checkThrows<WorkspaceError>("adding an exercise whose file exists is refused",
+    checks.checkThrows<WorkspaceError>("adding an exercise whose folder exists is refused",
                                        [&] { exercises.addExercise(kCourse, "mine", "x", "y"); });
     checks.check(readFile(header(4)) == "// my own code", "the existing file is kept as it was");
     checks.check(!fs::exists(source(4)) && exerciseNumbers(repository, kCourse).size() == 3,

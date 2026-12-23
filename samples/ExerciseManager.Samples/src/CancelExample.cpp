@@ -167,8 +167,9 @@ SampleResult runCancelExample(std::ostream& out)
     checks.check(repository.load(3).exercises.size() == 1 &&
                      repository.load(3).exercises[0].name == "first",
                  "the new exercise is stored in the new course");
-    checks.check(fs::is_regular_file(workspace.courseDir(3) / FileNaming::headerFileName(3, 1)) &&
-                     fs::is_regular_file(workspace.courseDir(3) / FileNaming::sourceFileName(3, 1)),
+    checks.check(
+        fs::is_regular_file(workspace.exerciseDir(3, 1) / FileNaming::headerFileName(3, 1)) &&
+            fs::is_regular_file(workspace.exerciseDir(3, 1) / FileNaming::sourceFileName(3, 1)),
                  "its source files were generated");
     checks.check(countOccurrences(afterCancel.text, enter) == 2,
                  "only the two real operations asked for Enter");

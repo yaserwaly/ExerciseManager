@@ -90,6 +90,29 @@ TEST_F(WorkspaceTests, BuildsCourseFolderPath)
     EXPECT_EQ(workspace.courseDir(10), workspace.root() / "Courses" / "Course10");
 }
 
+TEST_F(WorkspaceTests, BuildsExerciseFolderPath)
+{
+    const Workspace workspace(m_root);
+    EXPECT_EQ(workspace.exerciseDir(1, 1),
+              workspace.root() / "Courses" / "Course01" / "C01Exercise001");
+    EXPECT_EQ(workspace.exerciseDir(10, 100),
+              workspace.root() / "Courses" / "Course10" / "C10Exercise100");
+}
+
+TEST_F(WorkspaceTests, ExerciseFolderIsInsideTheCourseFolder)
+{
+    const Workspace workspace(m_root);
+    EXPECT_EQ(workspace.exerciseDir(2, 13).parent_path(), workspace.courseDir(2));
+    EXPECT_NO_THROW(workspace.guard().ensureInside(workspace.exerciseDir(2, 13)));
+}
+
+TEST_F(WorkspaceTests, RejectsExerciseFolderNumbersOutOfRange)
+{
+    const Workspace workspace(m_root);
+    EXPECT_THROW(workspace.exerciseDir(0, 1), InvalidExerciseNameError);
+    EXPECT_THROW(workspace.exerciseDir(1, 0), InvalidExerciseNameError);
+}
+
 TEST_F(WorkspaceTests, RejectsCourseNumberOutOfRange)
 {
     const Workspace workspace(m_root);

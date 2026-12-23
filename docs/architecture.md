@@ -37,9 +37,10 @@ The CLI also talks to the user through an interface, `IConsole`.
 - A course has a number from 1 to 99, and an exercise has a number from 1 to 999 inside
   its course.
 - A new item takes the first free number, so the number of a deleted item is used again.
-- File and class names come from these numbers only, never from the text typed by the user.
-  Course 1, exercise 1 gives `C01Exercise001.hpp`, `C01Exercise001.cpp`, the namespace
-  `C01Exercise001` and the class `ClsC01Exercise001`, inside the folder `Course01`.
+- File, folder and class names come from these numbers only, never from the text typed by
+  the user. Course 1, exercise 1 gives `C01Exercise001.hpp`, `C01Exercise001.cpp`, the
+  namespace `C01Exercise001` and the class `ClsC01Exercise001`. The two files live in their
+  own folder `Course01/C01Exercise001`, inside the course folder `Course01`.
 - The stored order is the display order. A new item goes to the end, and moving an item
   changes the order only, not its number or files.
 
@@ -50,29 +51,33 @@ The CLI also talks to the user through an interface, `IConsole`.
 1. Check the name with `NameValidator`.
 2. Load the course and refuse a name that it already uses.
 3. Take the first free number.
-4. Generate the `.hpp` and `.cpp` files. Existing files are never overwritten.
-5. Save the exercise. If saving fails, the two new files are removed again.
+4. Generate the exercise folder with the `.hpp` and `.cpp` files. If the folder already
+   exists, nothing is written.
+5. Save the exercise. If saving fails, the new exercise folder is removed again.
 
 ### Delete an exercise (`ExerciseService::deleteExercise`)
 
 1. Load the course and find the exercise.
-2. Check both file paths with `PathGuard`.
+2. Check the exercise folder path with `PathGuard`.
 3. Remove the exercise from the stored data.
 4. Clear the default exercise if it was this one.
-5. Delete the two files. A missing file is not an error.
+5. Delete the whole exercise folder, including any file you added to it. A missing folder
+   is not an error.
 
-The data is changed first: a leftover file is better than a listed exercise without files.
+The data is changed first: a leftover folder is better than a listed exercise without files.
 Deleting a course works the same way: stored data, then the default course, then the whole
 course folder. There is no undo.
 
 ### Run an exercise (`MsvcBuildRunner::buildAndRun`)
 
-1. Check the numbers and that the source file exists inside the workspace.
-2. Write `build/launcher.cpp`, which includes the exercise header and calls `Run()`.
+1. Check the numbers and that the source file exists inside the exercise folder.
+2. Write `build/launcher.cpp`, which includes the exercise header by its path (for example
+   `Course01/C01Exercise001/C01Exercise001.hpp`) and calls `Run()`.
 3. Remove the old `build/exercise.exe`, so a stale program can never run.
 4. Find Visual Studio with `vswhere.exe` and load its environment with `vcvarsall.bat`.
-5. Compile with `cl` (`/std:c++20 /EHsc`) the launcher, the exercise and every `.cpp` file
-   directly inside `shared`. The course folder and `shared` are include folders.
+5. Compile with `cl` (`/std:c++20 /EHsc`) the launcher, every `.cpp` file inside the
+   exercise folder (including its sub-folders) and every `.cpp` file directly inside
+   `shared`. The `Courses` folder and `shared` are include folders.
 6. If the build fails, throw `BuildError` with the compiler output.
 7. Run the program on the same console and return its exit code. There is no time limit.
 
